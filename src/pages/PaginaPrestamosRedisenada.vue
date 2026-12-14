@@ -13,12 +13,20 @@
           ><span><q-icon name="verified_user" /> Revisión administrativa</span>
         </div>
       </div>
-      <button type="button" @click="irFormulario">
-        <q-icon name="request_quote" /><strong>Solicitar ahora</strong><span>Completa 4 datos</span
+      <button v-if="!solicitudEnviada" type="button" @click="irFormulario">
+         <q-icon name="request_quote" /><strong>Solicitar ahora</strong><span>Completa tu solicitud</span
         ><q-icon name="arrow_forward" />
       </button>
     </section>
-    <section ref="formulario" class="contenido-prestamo">
+    <section v-if="solicitudEnviada" ref="confirmacion" tabindex="-1" class="q-pa-lg q-mt-md">
+       <h2 class="titulo-confirmacion">¡Solicitud enviada!</h2>
+       <p>Tu solicitud fue enviada correctamente. Nuestro equipo revisará la información y se comunicará contigo.</p>
+      <div class="row q-gutter-sm">
+         <q-btn color="primary" unelevated no-caps label="Ver mi solicitud" :to="{ name: 'ordenes', query: { tab: 'solicitudes', tipo: 'prestamos', solicitud: solicitudEnviada } }" />
+        <q-btn flat no-caps label="Volver al inicio" :to="{ name: 'inicio' }" />
+      </div>
+    </section>
+    <section v-else ref="formulario" class="contenido-prestamo">
       <div class="pasos">
         <span class="sobrelinea">¿CÓMO FUNCIONA?</span>
         <h2>Una solicitud sencilla</h2>
@@ -51,52 +59,75 @@
             <q-avatar color="green-1" text-color="primary" icon="description" />
             <div>
               <h2>Nueva solicitud</h2>
-              <p>Todos los campos son obligatorios.</p>
+               <p>Usa tus datos actuales. Puedes corregirlos antes de enviar.</p>
             </div>
           </div>
           <q-form class="column q-gutter-md" @submit="enviar"
-            ><q-input v-model="nombre" outlined label="Nombre completo" :rules="[requerido]"
+            ><q-input v-model="nombre" outlined lazy-rules maxlength="150" autocomplete="name" label="Nombre completo" :rules="[requerido]"
               ><template #prepend><q-icon name="person_outline" /></template></q-input
-            ><q-input v-model="ciudad" outlined label="Ciudad" :rules="[requerido]"
+             ><q-input v-model="ciudad" outlined lazy-rules maxlength="120" label="Localidad" :rules="[requerido]"
               ><template #prepend><q-icon name="location_on" /></template></q-input
             ><q-input
-              v-model.number="monto"
-              outlined
-              type="number"
-              min="1"
+               v-model.number="monto"
+               outlined
+               lazy-rules
+               type="number"
+               min="0.01"
+               step="0.01"
               prefix="Bs"
               label="Cantidad que necesita"
               :rules="[(v) => Number(v) > 0 || 'Ingresa un monto válido']"
               ><template #prepend><q-icon name="payments" /></template></q-input
+            ><div class="campos-preferencias">
+              <q-select
+                v-model="frecuenciaPago"
+                outlined emit-value map-options
+                label="¿Cada cuánto desea pagar?"
+                :options="frecuencias"
+                :rules="[requerido]"
+              />
+              <q-select
+                v-model="formaPagoCapital"
+                outlined emit-value map-options
+                label="¿Cómo desea devolver el capital?"
+                :options="formasPago"
+                :rules="[requerido]"
+              />
+            </div
             ><q-input
-              v-model="garantia"
-              outlined
-              type="textarea"
-              autogrow
-              label="Objeto que dejará como garantía"
-              hint="Describe claramente el objeto"
-              :rules="[requerido]" />
+               v-model="garantia"
+               outlined
+               lazy-rules
+               maxlength="255"
+               label="Objeto que dejará como garantía"
+               hint="Por ejemplo: bicicleta, herramienta o instrumento"
+               :rules="[requerido]" />
+             <q-input v-model="descripcion" outlined type="textarea" autogrow maxlength="3000" label="Descripción del objeto" hint="Marca, modelo, estado y otras características" :rules="[requerido]" />
             <q-file
-              v-model="imagenes"
-              outlined
-              multiple
-              accept="image/jpeg,image/png,image/webp"
+               v-model="imagenes"
+               outlined
+               lazy-rules
+               multiple append clearable
+               accept="image/jpeg,image/png,image/webp"
+               :max-files="6"
+               :max-file-size="5242880"
               label="Fotografías de la garantía (1 a 6)"
               hint="Cada fotografía puede pesar hasta 5 MB"
               :rules="[validarImagenes]"
-              @update:model-value="actualizarVistasPrevias"
+               @update:model-value="actualizarVistasPrevias"
+               @rejected="q.notify({ type: 'negative', message: 'Usa hasta seis fotos JPG, PNG o WebP de hasta 5 MB.' })"
             >
               <template #prepend><q-icon name="add_photo_alternate" /></template>
             </q-file>
             <div v-if="vistasPrevias.length" class="vistas-garantia">
-              <q-img
-                v-for="(vista, indice) in vistasPrevias"
-                :key="vista"
-                :src="vista"
-                :alt="`Fotografía ${indice + 1} de la garantía`"
-                ratio="1"
-                fit="cover"
-              />
+               <div
+                 v-for="(vista, indice) in vistasPrevias"
+                 :key="vista"
+                 class="vista-garantia"
+               >
+                 <q-img :src="vista" :alt="`Fotografía ${indice + 1} de la garantía`" ratio="1" fit="cover" />
+                 <q-btn round dense color="dark" icon="close" type="button" :aria-label="`Quitar fotografía ${indice + 1}`" @click="quitarImagen(indice)" />
+               </div>
             </div>
             <q-btn
               type="submit"
@@ -107,51 +138,14 @@
               unelevated /></q-form></q-card-section
       ></q-card>
     </section>
-    <section class="historial">
-      <div>
-        <span class="sobrelinea">SEGUIMIENTO</span>
-        <h2>Mis solicitudes</h2>
-      </div>
-      <div v-if="solicitudes.length" class="lista-prestamos">
-        <article v-for="s in solicitudes" :key="s.id">
-          <q-avatar
-            :color="colorEstado(s.estado)"
-            text-color="white"
-            :icon="iconoEstado(s.estado)"
-          />
-          <div class="datos">
-            <strong>Bs {{ formatearNumero(s.monto_solicitado) }}</strong
-            ><span>{{ s.objeto_garantia }}</span
-            ><small>{{ s.ciudad }}</small>
-            <div v-if="s.imagenes_garantia?.length" class="imagenes-historial">
-              <imagen-privada
-                v-for="imagen in s.imagenes_garantia"
-                :key="imagen"
-                :src="imagen"
-                alt="Fotografía privada de la garantía"
-              />
-            </div>
-            <p v-if="s.respuesta">{{ s.respuesta }}</p>
-          </div>
-          <q-badge :color="colorEstado(s.estado)">{{ etiquetaEstado(s.estado) }}</q-badge>
-        </article>
-      </div>
-      <div v-else class="sin-solicitudes">
-        <q-icon name="inbox" /><span>Aún no enviaste ninguna solicitud.</span>
-      </div>
-    </section></q-page
+    </q-page
   >
 </template>
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { nextTick, onBeforeUnmount, ref } from 'vue';
 import { useQuasar } from 'quasar';
-import ImagenPrivada from 'src/components/ImagenPrivada.vue';
-import {
-  crearSolicitudPrestamo,
-  misSolicitudesPrestamos,
-  type SolicitudPrestamo,
-} from 'src/services/servicioServiciosEspeciales';
-import { obtenerMensajeError } from 'src/services/servicioApi';
+import { crearSolicitudPrestamo } from 'src/services/servicioServiciosEspeciales';
+import { obtenerErrorPrestamo } from 'src/services/servicioPrestamos';
 import { useTiendaAutenticacion } from 'src/stores/tiendaAutenticacion';
 const auth = useTiendaAutenticacion(),
   q = useQuasar(),
@@ -159,88 +153,78 @@ const auth = useTiendaAutenticacion(),
   nombre = ref(auth.usuario?.nombre ?? ''),
   ciudad = ref(auth.usuario?.ubicacion ?? 'Comarapa'),
   monto = ref<number | null>(null),
+  frecuenciaPago = ref('mensual'),
+  formaPagoCapital = ref('capital_e_interes'),
   garantia = ref(''),
+  descripcion = ref(''),
   imagenes = ref<File[]>([]),
   vistasPrevias = ref<string[]>([]),
   enviando = ref(false),
-  solicitudes = ref<SolicitudPrestamo[]>([]),
   requerido = (v: string) => !!v?.trim() || 'Campo obligatorio';
+const solicitudEnviada = ref<number | null>(null);
+const frecuencias = [
+  { label: 'Mensualmente', value: 'mensual' },
+  { label: 'Cada tres meses', value: 'trimestral' },
+  { label: 'Un solo pago', value: 'pago_unico' },
+];
+const formasPago = [
+  { label: 'Capital e interés en cada pago', value: 'capital_e_interes' },
+  { label: 'Solo intereses y el capital al final', value: 'solo_interes_y_capital_final' },
+];
+const confirmacion = ref<HTMLElement | null>(null);
 const validarImagenes = (archivos: File[] | null) => {
   if (!archivos?.length) return 'Agrega al menos una fotografía de la garantía';
   if (archivos.length > 6) return 'Puedes agregar como máximo 6 fotografías';
   if (archivos.some((archivo) => archivo.size > 5 * 1024 * 1024))
     return 'Cada fotografía puede pesar como máximo 5 MB';
+  if (archivos.some(archivo => !['image/jpeg', 'image/png', 'image/webp'].includes(archivo.type))) return 'Formato de fotografía no admitido';
   return true;
 };
+let claveCreacion: string | undefined;
 function actualizarVistasPrevias(archivos: File[] | null) {
   vistasPrevias.value.forEach((url) => URL.revokeObjectURL(url));
   vistasPrevias.value = (archivos ?? []).slice(0, 6).map((archivo) => URL.createObjectURL(archivo));
 }
+function quitarImagen(indice: number) {
+  imagenes.value = (imagenes.value ?? []).filter((_, posicion) => posicion !== indice);
+  actualizarVistasPrevias(imagenes.value);
+}
 function irFormulario() {
   formulario.value?.scrollIntoView({ behavior: 'smooth' });
 }
-function formatearNumero(v: number) {
-  return new Intl.NumberFormat('es-BO', { maximumFractionDigits: 2 }).format(v);
-}
-function etiquetaEstado(v: string) {
-  return (
-    (
-      {
-        pendiente: 'Pendiente',
-        en_revision: 'En revisión',
-        requiere_informacion: 'Requiere información',
-        aprobada: 'Aprobada',
-        rechazada: 'Rechazada',
-        cerrada: 'Cerrada',
-      } as Record<string, string>
-    )[v] ?? v
-  );
-}
-function colorEstado(v: string) {
-  return v === 'aprobada'
-    ? 'positive'
-    : v === 'rechazada'
-      ? 'negative'
-      : v === 'en_revision'
-        ? 'blue-7'
-        : 'orange-8';
-}
-function iconoEstado(v: string) {
-  return v === 'aprobada' ? 'check' : v === 'rechazada' ? 'close' : 'schedule';
-}
-async function cargar() {
-  try {
-    solicitudes.value = await misSolicitudesPrestamos();
-  } catch (e) {
-    q.notify({ type: 'negative', message: obtenerMensajeError(e) });
-  }
-}
 async function enviar() {
-  if (!monto.value || validarImagenes(imagenes.value) !== true) return;
+  if (enviando.value || !monto.value || validarImagenes(imagenes.value) !== true) return;
   enviando.value = true;
   try {
     const datos = new FormData();
+    claveCreacion ??= crypto.randomUUID();
+    datos.append('clave_creacion', claveCreacion);
     datos.append('nombre', nombre.value);
     datos.append('ciudad', ciudad.value);
     datos.append('monto_solicitado', String(monto.value));
-    datos.append('objeto_garantia', garantia.value);
+    datos.append('frecuencia_pago', frecuenciaPago.value);
+    datos.append('forma_pago_capital', formaPagoCapital.value);
+     datos.append('objeto_garantia', garantia.value);
+     datos.append('descripcion_garantia', descripcion.value);
     imagenes.value.slice(0, 6).forEach((imagen) => datos.append('imagenes[]', imagen));
-    await crearSolicitudPrestamo(datos);
-    monto.value = null;
-    garantia.value = '';
-    imagenes.value = [];
+    const solicitud = await crearSolicitudPrestamo(datos);
+    solicitudEnviada.value = solicitud.id;
     actualizarVistasPrevias([]);
-    q.notify({ type: 'positive', message: 'Solicitud enviada de forma privada.' });
-    await cargar();
+    await nextTick();
+    confirmacion.value?.focus();
   } catch (e) {
-    q.notify({ type: 'negative', message: obtenerMensajeError(e) });
+    q.notify({ type: 'negative', message: obtenerErrorPrestamo(e) });
   } finally {
     enviando.value = false;
   }
 }
-onMounted(() => void cargar());
+onBeforeUnmount(() => actualizarVistasPrevias([]));
 </script>
 <style scoped lang="scss">
+.titulo-confirmacion { font-size: var(--tam-titulo-seccion); line-height: 1.35; color: var(--azul-marino); }
+.vista-garantia { position: relative; }
+.vista-garantia .q-btn { position: absolute; top: 4px; right: 4px; min-width: 44px; min-height: 44px; }
+.lista-prestamos .solicitud-destacada { background: var(--superficie-suave); }
 .prestamos {
   width: min(100%, 1100px);
   margin: auto;
@@ -251,11 +235,11 @@ onMounted(() => void cargar());
   grid-template-columns: 1fr 280px;
   gap: 28px;
   align-items: center;
-  padding: clamp(28px, 6vw, 60px);
-  border-radius: 28px;
-  background: linear-gradient(135deg, #123f2a, #087440);
-  color: #fff;
-  box-shadow: 0 18px 40px rgb(8 60 35 / 20%);
+  padding: clamp(1rem, 3vw, 2rem);
+  border-radius: var(--radio-medio);
+  background: linear-gradient(135deg, var(--marca-institucional), var(--indicador-verde));
+  color: var(--sobre-marca);
+  box-shadow: var(--sombra-panel);
 }
 .sobrelinea {
   font-size: 0.7rem;
@@ -268,8 +252,8 @@ onMounted(() => void cargar());
 .hero-prestamo h1 {
   max-width: 620px;
   margin: 8px 0;
-  font-size: clamp(2rem, 5vw, 3.4rem);
-  line-height: 1.05;
+  font-size: var(--tam-titulo-pagina);
+  line-height: var(--interlinea-titulo);
 }
 .hero-prestamo p {
   max-width: 650px;
@@ -311,10 +295,11 @@ onMounted(() => void cargar());
   align-items: start;
   padding-top: 42px;
 }
+.campos-preferencias { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .pasos h2,
 .historial h2 {
   margin: 4px 0 18px;
-  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  font-size: var(--tam-titulo-seccion);
 }
 .pasos ol {
   display: grid;
@@ -332,7 +317,7 @@ onMounted(() => void cargar());
   flex: 0 0 38px;
   height: 38px;
   border-radius: 50%;
-  background: #e1f0e5;
+  background: var(--panel-verde);
   color: var(--verde-principal);
   place-items: center;
 }
@@ -346,7 +331,7 @@ onMounted(() => void cargar());
   font-size: 0.85rem;
 }
 .tarjeta-solicitud {
-  border-radius: 22px;
+  border-radius: var(--radio-panel);
   background: var(--fondo);
   box-shadow: var(--sombra-suave);
 }
@@ -381,7 +366,7 @@ onMounted(() => void cargar());
   margin: 0;
 }
 .titulo-form h2 {
-  font-size: clamp(1.15rem, 3vw, 1.45rem);
+  font-size: var(--tam-titulo-seccion);
   line-height: 1.2;
 }
 .titulo-form p {
@@ -443,6 +428,7 @@ onMounted(() => void cargar());
   .contenido-prestamo {
     grid-template-columns: 1fr;
   }
+  .campos-preferencias { grid-template-columns: 1fr; }
   .hero-prestamo button {
     width: 100%;
   }

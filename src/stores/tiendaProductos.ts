@@ -21,6 +21,7 @@ export const useTiendaProductos = defineStore('productos', {
     cargando: false,
     cargandoMas: false,
     error: '',
+    errorCargaMas: '',
   }),
   actions: {
     async cargarCategorias() {
@@ -77,6 +78,7 @@ export const useTiendaProductos = defineStore('productos', {
     async cargarMisPublicaciones(page = 1) {
       this.cargando = true;
       this.error = '';
+      this.errorCargaMas = '';
       try {
         const datos = await listarMisPublicaciones(page);
         this.misPublicaciones = datos.productos;
@@ -85,6 +87,32 @@ export const useTiendaProductos = defineStore('productos', {
         this.error = obtenerMensajeError(error);
       } finally {
         this.cargando = false;
+      }
+    },
+    async cargarMasMisPublicaciones(): Promise<boolean> {
+      if (
+        this.cargandoMas ||
+        !this.paginacion ||
+        this.paginacion.pagina_actual >= this.paginacion.ultima_pagina
+      ) {
+        return false;
+      }
+
+      this.cargandoMas = true;
+      this.errorCargaMas = '';
+      try {
+        const datos = await listarMisPublicaciones(this.paginacion.pagina_actual + 1);
+        const idsExistentes = new Set(this.misPublicaciones.map((producto) => producto.id));
+        this.misPublicaciones.push(
+          ...datos.productos.filter((producto) => !idsExistentes.has(producto.id)),
+        );
+        this.paginacion = datos.paginacion;
+        return datos.paginacion.pagina_actual < datos.paginacion.ultima_pagina;
+      } catch (error) {
+        this.errorCargaMas = obtenerMensajeError(error);
+        return false;
+      } finally {
+        this.cargandoMas = false;
       }
     },
   },

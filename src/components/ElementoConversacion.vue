@@ -3,7 +3,7 @@
     clickable
     :to="{ name: rutaConversacion, params: { id: conversacion.id } }"
     class="elemento-conversacion"
-    :class="{ 'elemento-conversacion--no-leida': conversacion.no_leida }"
+    :class="{ 'elemento-conversacion--no-leida': conversacion.no_leida, 'elemento-conversacion--activa': seleccionada }"
   >
     <q-item-section avatar>
       <avatar-usuario
@@ -13,12 +13,15 @@
     </q-item-section>
     <q-item-section>
       <q-item-label
+        lines="1"
         :class="{
           'text-weight-bold': conversacion.no_leida,
           'text-weight-medium': !conversacion.no_leida,
         }"
         >{{ conversacion.otra_persona.nombre }}</q-item-label
       >
+      <q-item-label v-if="conversacion.solicitud_id" caption lines="1">#{{ conversacion.solicitud_id }} · {{ conversacion.tipo === 'oferta_solicitud' ? 'Proveedor' : 'Comprador' }}</q-item-label>
+      <q-item-label v-else-if="estadoAtencion" caption lines="1">{{ estadoAtencion }}</q-item-label>
       <q-item-label class="elemento-conversacion__producto" lines="1">{{
         conversacion.producto.titulo
       }}</q-item-label>
@@ -26,7 +29,7 @@
         caption
         lines="1"
         :class="{ 'elemento-conversacion__mensaje--no-leido': conversacion.no_leida }"
-        >{{ conversacion.ultimo_mensaje?.mensaje || 'Conversación iniciada' }}</q-item-label
+        >{{ conversacion.ultimo_mensaje?.mensaje || (conversacion.ultimo_mensaje?.imagen ? 'Imagen adjunta' : 'Conversación iniciada') }}</q-item-label
       >
     </q-item-section>
     <q-item-section side top>
@@ -39,8 +42,7 @@
         <span class="elemento-conversacion__fecha">{{
           formatearFechaCorta(conversacion.fecha_ultima_actividad)
         }}</span>
-        <q-badge v-if="conversacion.no_leida" rounded color="negative" label="1" />
-        <q-icon name="chevron_right" />
+        <q-badge v-if="conversacion.no_leida" rounded color="primary" :label="conversacion.no_leidos || undefined" aria-label="Sin leer" />
       </div>
     </q-item-section>
   </q-item>
@@ -52,9 +54,19 @@ import { useRoute } from 'vue-router';
 import AvatarUsuario from './AvatarUsuario.vue';
 import type { Conversacion } from 'src/models/Conversacion';
 import { formatearFechaCorta } from 'src/utils/formatearFecha';
+import { etiquetaEstadoOperacion } from 'src/utils/estadoOperacion';
 
-defineProps<{ conversacion: Conversacion }>();
+const props = defineProps<{ conversacion: Conversacion; seleccionada?: boolean }>();
 const ruta = useRoute();
+const estadoAtencion = computed(() => {
+  const estado = props.conversacion.estado_atencion;
+  if (!estado) return '';
+  if (estado === 'pendiente') return 'Atención pendiente';
+  if (estado === 'archivada') return 'Archivada';
+  if (props.conversacion.operacion) return etiquetaEstadoOperacion(props.conversacion.operacion, 'admin');
+  if (props.conversacion.solicitud_prestamo_id && estado === 'en_atencion') return 'En atención';
+  return ({ nueva: 'Nueva', en_atencion: 'En negociación', resuelta: 'Resuelta', cerrada: 'Cerrada' })[estado];
+});
 const rutaConversacion = computed(() =>
   ruta.path.startsWith('/administracion/')
     ? 'administracion-mensajes-conversacion'
@@ -64,21 +76,25 @@ const rutaConversacion = computed(() =>
 
 <style scoped lang="scss">
 .elemento-conversacion {
-  min-height: 92px;
-  padding: 14px 6px;
+  min-height: 72px;
+  padding: 10px;
+  border-inline-start: 3px solid transparent;
   border-bottom: 1px solid var(--borde);
   transition:
     border-color 0.18s ease,
     background 0.18s ease;
 
   &--no-leida {
-    border-left: 4px solid var(--q-negative);
-    background: color-mix(in srgb, var(--q-negative) 5%, var(--fondo));
+    background: var(--panel-azul);
   }
+  &--activa { background: var(--panel-verde); border-inline-start-color: var(--marca-activa); }
+  > .q-item__section--avatar { min-width: 0; padding-inline-end: .5rem; }
+  > .q-item__section--main { min-width: 0; overflow-wrap: anywhere; }
+  > .q-item__section--side:last-child { padding-inline-start: .5rem; white-space: nowrap; }
 
   &__fecha {
     color: var(--texto-secundario);
-    font-size: 0.72rem;
+    font-size: var(--tam-texto-secundario);
   }
   &__producto {
     margin-top: 2px;
@@ -93,12 +109,13 @@ const rutaConversacion = computed(() =>
 
   &__lateral {
     display: flex;
-    gap: 8px;
+    flex-direction: column;
+    gap: 4px;
     align-items: center;
 
     .q-img {
-      width: 50px;
-      height: 50px;
+      width: 32px;
+      height: 32px;
       border-radius: 10px;
     }
   }

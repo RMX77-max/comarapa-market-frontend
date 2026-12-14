@@ -29,14 +29,21 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import type { Notificacion } from 'src/models/Notificacion';
 import { listarNotificaciones, marcarNotificacionLeida, marcarTodasLeidas } from 'src/services/servicioNotificaciones';
+import { useTiendaAutenticacion } from 'src/stores/tiendaAutenticacion';
 
 defineProps<{ rutaTodas: string }>();
 const enrutador = useRouter();
+const autenticacion = useTiendaAutenticacion();
 const notificaciones = ref<Notificacion[]>([]);
 const noLeidas = ref(0);
 let temporizador: ReturnType<typeof setInterval> | undefined;
 
 async function cargar(): Promise<void> {
+  if (!autenticacion.estaAutenticado) {
+    notificaciones.value = [];
+    noLeidas.value = 0;
+    return;
+  }
   try {
     const resultado = await listarNotificaciones();
     notificaciones.value = resultado.notificaciones;
@@ -45,16 +52,15 @@ async function cargar(): Promise<void> {
 }
 async function abrir(notificacion: Notificacion): Promise<void> {
   if (!notificacion.leida) await marcarNotificacionLeida(notificacion.id);
-  await cargar();
   if (notificacion.ruta) await enrutador.push(notificacion.ruta);
 }
-async function leerTodas(): Promise<void> { await marcarTodasLeidas(); await cargar(); }
+async function leerTodas(): Promise<void> { await marcarTodasLeidas(); }
 function icono(tipo: string): string { return tipo === 'publicacion_pendiente' ? 'pending_actions' : 'campaign'; }
 
 function notificacionRecibida(): void { void cargar(); }
 onMounted(() => {
   void cargar();
-  temporizador = setInterval(() => void cargar(), 30000);
+  temporizador = setInterval(() => { if (!document.hidden) void cargar(); }, 30000);
   window.addEventListener('comarapa-market:notificacion-recibida', notificacionRecibida);
 });
 onBeforeUnmount(() => {

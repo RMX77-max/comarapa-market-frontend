@@ -17,6 +17,7 @@
         flat
         round
         dense
+        class="campo-busqueda__filtros"
         :icon="categoriaId ? 'filter_alt' : 'tune'"
         :color="categoriaId ? 'primary' : undefined"
         aria-label="Filtrar por categoría"

@@ -17,7 +17,7 @@
             color="primary"
             icon="add_home_work"
             label="Publicar inmueble"
-            @click="dialogo = true"
+            @click="abrirPublicacion"
           />
         </div>
       </div>
@@ -49,7 +49,15 @@
         <q-skeleton v-for="n in 3" :key="n" height="320px" type="rect" />
       </div>
       <div v-else-if="filtrados.length" class="grid-inmuebles">
-        <article v-for="i in filtrados" :key="i.id" class="tarjeta-inmueble">
+        <article
+          v-for="i in filtrados"
+          :key="i.id"
+          class="tarjeta-inmueble"
+          role="link"
+          tabindex="0"
+          @click="verDetalle(i.id)"
+          @keydown.enter="verDetalle(i.id)"
+        >
           <div class="tarjeta-inmueble__foto">
             <q-img :src="i.imagenes[0]" ratio="1.45" /><q-badge>{{
               etiquetaOperacion(i.tipo_operacion)
@@ -67,8 +75,8 @@
               color="primary"
               no-caps
               icon-right="arrow_forward"
-              label="Consultar con Comarapa Market"
-              :to="{ name: 'soporte' }"
+              label="Ver detalles"
+              @click.stop="verDetalle(i.id)"
             />
           </div>
         </article>
@@ -86,6 +94,7 @@
           <div>
             <strong>{{ i.titulo }}</strong
             ><span>{{ etiquetaEstado(i.estado) }}</span>
+            <small v-if="i.motivo_revision">{{ i.motivo_revision }}</small>
           </div>
         </article>
       </div>
@@ -162,6 +171,7 @@
 </template>
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import { useTiendaAutenticacion } from 'src/stores/tiendaAutenticacion';
 import {
@@ -172,6 +182,8 @@ import {
 } from 'src/services/servicioServiciosEspeciales';
 import { obtenerMensajeError } from 'src/services/servicioApi';
 const auth = useTiendaAutenticacion(),
+  ruta = useRoute(),
+  router = useRouter(),
   q = useQuasar(),
   catalogo = ref<HTMLElement | null>(null),
   dialogo = ref(false),
@@ -214,6 +226,17 @@ const filtros = [
 function irCatalogo() {
   catalogo.value?.scrollIntoView({ behavior: 'smooth' });
 }
+function verDetalle(id: number) {
+  void router.push({ name: 'detalle-inmueble', params: { id } });
+}
+async function abrirPublicacion() {
+  if (!auth.estaAutenticado) {
+    q.notify({ message: 'Inicia sesión para publicar un inmueble.' });
+    await router.push({ name: 'iniciar-sesion', query: { redireccion: ruta.fullPath } });
+    return;
+  }
+  dialogo.value = true;
+}
 function etiquetaOperacion(v: string) {
   return operaciones.find((x) => x.value === v)?.label ?? v;
 }
@@ -228,6 +251,7 @@ function etiquetaEstado(v: string) {
     (
       {
         pendiente: 'Pendiente de revisión',
+        requiere_cambios: 'Requiere cambios',
         aprobado: 'Publicado',
         rechazado: 'Rechazado',
         oculto: 'Oculto',
@@ -282,7 +306,7 @@ onMounted(() => void cargar());
 </script>
 <style scoped lang="scss">
 .inmobiliaria {
-  width: min(100%, 1200px);
+  width: min(100%, 86rem);
   margin: auto;
   padding: 20px clamp(14px, 3vw, 32px) 110px;
 }
@@ -311,7 +335,7 @@ onMounted(() => void cargar());
 .hero-inmobiliaria h1 {
   max-width: 650px;
   margin: 8px 0;
-  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-size: var(--tam-titulo-pagina);
   line-height: 1.06;
 }
 .hero-inmobiliaria p {
@@ -349,7 +373,7 @@ onMounted(() => void cargar());
 .titulo-catalogo h2,
 .mis-inmuebles h2 {
   margin: 3px 0;
-  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  font-size: var(--tam-titulo-seccion);
 }
 .titulo-catalogo > span {
   color: var(--texto-secundario);
@@ -372,6 +396,11 @@ onMounted(() => void cargar());
   background: var(--fondo);
   box-shadow: var(--sombra-suave);
   transition: transform 0.2s;
+  cursor: pointer;
+}
+.tarjeta-inmueble:focus-visible {
+  outline: 3px solid var(--verde-principal);
+  outline-offset: 3px;
 }
 .tarjeta-inmueble:hover {
   transform: translateY(-4px);
@@ -392,11 +421,11 @@ onMounted(() => void cargar());
 }
 .tarjeta-inmueble h3 {
   margin: 7px 0 3px;
-  font-size: 1.12rem;
+  font-size: var(--tam-titulo-tarjeta);
 }
 .tarjeta-inmueble strong {
   color: var(--verde-principal);
-  font-size: 1.35rem;
+  font-size: var(--tam-precio);
 }
 .tarjeta-inmueble p,
 .tipo {
@@ -438,6 +467,15 @@ onMounted(() => void cargar());
 .estados span {
   display: block;
 }
+.estados small {
+  display: -webkit-box;
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--texto-secundario);
+  font-size: 0.72rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 .estados span {
   color: var(--texto-secundario);
   font-size: 0.78rem;
@@ -456,7 +494,7 @@ onMounted(() => void cargar());
   margin: 3px 0;
 }
 @media (max-width: 600px) {
-  .cabecera-dialogo h2 { font-size: 1.75rem; line-height: 1.08; }
+   .cabecera-dialogo h2 { font-size: var(--tam-titulo-dialogo); line-height: var(--interlinea-titulo); }
 }
 .formulario-inmueble {
   display: grid;

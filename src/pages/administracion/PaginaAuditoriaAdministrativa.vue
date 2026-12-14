@@ -1,6 +1,6 @@
 <template>
-  <q-page class="pagina-auditoria">
-    <header class="cabecera-pagina-admin">
+  <q-page class="pagina-admin">
+    <header class="cabecera-pagina-admin cabecera-gestion">
       <div>
         <p>Seguridad y control</p>
         <h1>Auditoría administrativa</h1>
@@ -9,7 +9,7 @@
       <q-icon name="manage_search" />
     </header>
 
-    <section class="filtros-auditoria" aria-label="Filtros de auditoría">
+    <section class="filtros-auditoria barra-filtros" aria-label="Filtros de auditoría">
       <q-input
         v-model="buscar"
         outlined
@@ -49,7 +49,8 @@
       mensaje="No existen acciones que coincidan con los filtros seleccionados."
     />
 
-    <section v-else class="lista-auditoria" aria-live="polite">
+    <section v-else class="lista-auditoria superficie-gestion" aria-live="polite">
+      <div class="cabecera-listado" aria-hidden="true"><span>Acción y registro</span><span>Fecha</span></div>
       <article v-for="registro in auditorias" :key="registro.id" class="registro-auditoria">
         <div class="registro-auditoria__icono"><q-icon :name="iconoAccion(registro.accion)" /></div>
         <div class="registro-auditoria__contenido">
@@ -155,17 +156,14 @@ void cargar();
 </script>
 
 <style scoped lang="scss">
-.pagina-auditoria { width: min(100%, 1120px); margin: 0 auto; padding: clamp(20px, 4vw, 42px); }
-.cabecera-pagina-admin { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
-.cabecera-pagina-admin p, .cabecera-pagina-admin h1, .cabecera-pagina-admin span { margin: 0; }
-.cabecera-pagina-admin p { color: var(--verde-principal); font-weight: 600; }
-.cabecera-pagina-admin h1 { margin: 3px 0; font-size: clamp(1.65rem, 4vw, 2.4rem); }
-.cabecera-pagina-admin > .q-icon { color: var(--verde-principal); font-size: 4.5rem; opacity: .14; }
+.cabecera-pagina-admin p { margin: 0; color: var(--texto-panel-verde); font-weight: 600; }
 .filtros-auditoria { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 280px); gap: 12px; margin-bottom: 20px; }
-.lista-auditoria { display: grid; gap: 12px; }
-.registro-auditoria { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 18px; border: 1px solid var(--borde); border-radius: 16px; background: var(--fondo); }
+.lista-auditoria { overflow: hidden; }
+.registro-auditoria { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .75rem; padding: .75rem var(--espacio-panel); overflow-wrap: anywhere; }
+.registro-auditoria + .registro-auditoria { border-top: 1px solid var(--borde); }
+.registro-auditoria:nth-child(even) { background: var(--panel-neutro); }
 .registro-auditoria__icono { display: grid; width: 42px; height: 42px; border-radius: 12px; color: var(--verde-principal); background: var(--verde-claro); place-items: center; font-size: 1.35rem; }
-.registro-auditoria__titulo { display: flex; gap: 12px; align-items: start; justify-content: space-between; text-transform: capitalize; }
+.registro-auditoria__titulo { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: baseline; justify-content: space-between; text-transform: capitalize; }
 .registro-auditoria__titulo time { color: var(--texto-secundario); font-size: .78rem; white-space: nowrap; }
 .registro-auditoria p { margin: 5px 0 9px; }
 .registro-auditoria__metadatos { display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--texto-secundario); font-size: .8rem; }

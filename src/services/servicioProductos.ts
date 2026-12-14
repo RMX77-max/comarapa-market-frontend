@@ -3,6 +3,7 @@ import type { Categoria } from 'src/models/Categoria';
 import type { DatosFormularioProducto, FiltrosProductos } from 'src/models/FormularioProducto';
 import type { Producto } from 'src/models/Producto';
 import { servicioApi } from './servicioApi';
+import { guardarPreferenciasVenta } from './servicioPreferenciasVenta';
 
 export async function listarCategorias(): Promise<Categoria[]> {
   const respuesta = await servicioApi.get<RespuestaApi<{ categorias: Categoria[] }>>('/categorias');
@@ -43,10 +44,18 @@ function crearFormulario(datos: DatosFormularioProducto, metodo?: 'PUT'): FormDa
   return formulario;
 }
 
-export async function crearProducto(datos: DatosFormularioProducto): Promise<Producto> {
+export async function prepararRepublicacion(id: number): Promise<Producto> {
+  const respuesta = await servicioApi.get<RespuestaApi<{ producto: Producto }>>(`/mis-publicaciones/${id}/republicacion`);
+  return respuesta.data.datos.producto;
+}
+
+export async function crearProducto(datos: DatosFormularioProducto, republicarDesde?: number): Promise<Producto> {
+  await guardarPreferenciasVenta({ metodo_pago: datos.metodo_pago_vendedor, direccion_recoleccion: datos.direccion_recoleccion, ubicacion_recoleccion_url: datos.ubicacion_recoleccion_url ?? '', ...(datos.qr_pago ? { qr: datos.qr_pago } : {}) });
+  const formulario = crearFormulario(datos);
+  if (republicarDesde !== undefined) formulario.append('republicar_desde', String(republicarDesde));
   const respuesta = await servicioApi.post<RespuestaApi<{ producto: Producto }>>(
     '/productos',
-    crearFormulario(datos),
+    formulario,
   );
   return respuesta.data.datos.producto;
 }
@@ -55,6 +64,7 @@ export async function actualizarProducto(
   id: number,
   datos: DatosFormularioProducto,
 ): Promise<Producto> {
+  await guardarPreferenciasVenta({ metodo_pago: datos.metodo_pago_vendedor, direccion_recoleccion: datos.direccion_recoleccion, ubicacion_recoleccion_url: datos.ubicacion_recoleccion_url ?? '', ...(datos.qr_pago ? { qr: datos.qr_pago } : {}) });
   const respuesta = await servicioApi.post<RespuestaApi<{ producto: Producto }>>(
     `/productos/${id}`,
     crearFormulario(datos, 'PUT'),

@@ -1,12 +1,13 @@
 <template>
   <q-page class="contenedor-pagina">
-    <div v-if="usuario" class="contenedor-formulario">
-      <div class="row items-center q-gutter-sm q-mb-lg">
+    <div v-if="usuario" class="editor-perfil">
+      <header class="cabecera-gestion justify-start">
         <q-btn flat round icon="arrow_back" aria-label="Volver" @click="enrutador.back()" />
         <h1 class="titulo-pagina">Editar perfil</h1>
-      </div>
+      </header>
 
       <q-form class="formulario-perfil" @submit="guardarPerfil">
+        <div class="imagenes-perfil superficie-gestion">
         <section class="editor-portada">
           <img v-if="vistaPreviaPortada" :src="vistaPreviaPortada" alt="Vista previa de portada" />
           <div v-else class="portada-predeterminada"><q-icon name="landscape" /></div>
@@ -53,6 +54,8 @@
           accept="image/jpeg,image/png,image/webp"
           @change="seleccionarFoto"
         />
+        </div>
+        <div class="datos-perfil superficie-gestion">
         <q-input
           v-model="nombre"
           class="campo-formulario"
@@ -88,6 +91,7 @@
           unelevated
           :loading="guardando"
         />
+        </div>
       </q-form>
     </div>
   </q-page>
@@ -171,6 +175,11 @@ async function guardarPerfil(): Promise<void> {
 </script>
 
 <style scoped lang="scss">
+.editor-perfil { width: min(100%, 68rem); margin-inline: auto; }
+.imagenes-perfil, .datos-perfil { display: grid; align-content: start; gap: .875rem; padding: var(--espacio-panel); min-width: 0; }
+@media (min-width: 52rem) {
+  .formulario-perfil { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}
 .formulario-perfil {
   display: grid;
   gap: 18px;

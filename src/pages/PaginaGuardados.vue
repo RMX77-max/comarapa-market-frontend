@@ -1,5 +1,6 @@
 <template>
   <q-page class="contenedor-pagina pagina-guardados">
+    <header class="cabecera-gestion"><h1>Guardados</h1><q-icon name="bookmark" /></header>
     <estado-contenido v-if="cargando" tipo="cargando" />
     <estado-contenido
       v-else-if="!productos.length"

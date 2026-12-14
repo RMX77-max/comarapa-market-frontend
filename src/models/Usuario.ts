@@ -1,3 +1,14 @@
+export type PermisoAdministrativo =
+  | 'resumen'
+  | 'publicaciones'
+  | 'usuarios'
+  | 'operaciones'
+  | 'mensajes'
+  | 'envios'
+  | 'servicios'
+  | 'publicidad'
+  | 'auditoria';
+
 export interface Usuario {
   id: number;
   nombre: string;
@@ -9,8 +20,15 @@ export interface Usuario {
   url_foto_portada?: string | null;
   biografia?: string | null;
   fecha_registro?: string;
-  rol: 'usuario' | 'administrador' | 'superadministrador';
+  rol: 'usuario' | 'delivery' | 'administrador' | 'superadministrador';
+  permisos_administrativos?: PermisoAdministrativo[];
   estado_cuenta?: 'activo' | 'suspendido' | 'bloqueado';
+  calificacion?: ResumenCalificacionVendedor;
+}
+
+export interface ResumenCalificacionVendedor {
+  promedio: number | null;
+  total: number;
 }
 
 export interface ResumenUsuario {
@@ -21,4 +39,5 @@ export interface ResumenUsuario {
   url_foto_portada?: string | null;
   biografia?: string | null;
   telefono_verificado?: boolean;
+  calificacion?: ResumenCalificacionVendedor;
 }

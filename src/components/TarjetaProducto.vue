@@ -1,6 +1,6 @@
 <template>
   <q-card
-    class="tarjeta-producto"
+    class="tarjeta-producto tarjeta-comercial"
     flat
     bordered
     role="link"
@@ -9,16 +9,13 @@
     @keydown.enter="$emit('abrir', producto)"
     @keydown.space.prevent="$emit('abrir', producto)"
   >
-    <div class="tarjeta-producto__imagen">
-      <q-img v-if="producto.url_imagen" :src="producto.url_imagen" :ratio="4 / 3" fit="cover">
-        <template #error><imagen-producto-vacia /></template>
-      </q-img>
-      <imagen-producto-vacia v-else />
-      <span v-if="mostrarTipo" class="tarjeta-producto__tipo">
-        <q-icon name="sell" /> En venta
-      </span>
-      <span v-if="mostrarEstado && producto.estado === 'vendido'" class="tarjeta-producto__estado"
-        >Vendido</span
+    <div class="tarjeta-producto__imagen tarjeta-comercial__imagen">
+      <imagen-tarjeta-publicacion :src="producto.url_imagen">
+        <imagen-producto-vacia />
+      </imagen-tarjeta-publicacion>
+      <q-badge v-if="mostrarTipo" class="tarjeta-producto__tipo" color="primary" rounded>Venta</q-badge>
+      <span v-if="mostrarEstado && ['vendido', 'reservado'].includes(producto.estado)" class="tarjeta-producto__estado"
+         >{{ producto.estado === 'reservado' ? 'Reservado' : 'Vendido' }}</span
       >
       <span
         v-else-if="mostrarEstado && producto.estado_moderacion !== 'aprobada'"
@@ -30,7 +27,7 @@
 
     <q-card-section class="tarjeta-producto__contenido">
       <p>{{ formatearPrecio(producto.precio) }}</p>
-      <h3>{{ producto.titulo }}</h3>
+      <h3 class="tarjeta-comercial__titulo">{{ producto.titulo }}</h3>
       <span v-if="producto.estado_producto" class="tarjeta-producto__condicion">
         <q-icon name="verified" /> {{ formatearEstadoProducto(producto.estado_producto) }}
       </span>
@@ -46,6 +43,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import ImagenProductoVacia from './ImagenProductoVacia.vue';
+import ImagenTarjetaPublicacion from './ImagenTarjetaPublicacion.vue';
 import type { Producto } from 'src/models/Producto';
 import { formatearPrecio } from 'src/utils/formatearPrecio';
 import { formatearFechaCorta } from 'src/utils/formatearFecha';
@@ -71,10 +69,6 @@ defineEmits<{ abrir: [producto: Producto] }>();
 <style scoped lang="scss">
 .tarjeta-producto {
   position: relative;
-  overflow: hidden;
-  border-color: var(--borde);
-  border-radius: 18px;
-  background: var(--fondo);
   cursor: pointer;
   transition:
     transform 160ms ease,
@@ -92,7 +86,6 @@ defineEmits<{ abrir: [producto: Producto] }>();
 
   &__imagen {
     position: relative;
-    aspect-ratio: 4 / 3;
   }
 
   &__estado {
@@ -109,18 +102,10 @@ defineEmits<{ abrir: [producto: Producto] }>();
     position: absolute;
     top: 10px;
     left: 10px;
-    display: inline-flex;
-    gap: 4px;
-    align-items: center;
     padding: 5px 9px;
-    border-radius: 999px;
-    background: rgb(0 70 40 / 92%);
-    color: white;
     font-size: 0.68rem;
     font-weight: 700;
-    letter-spacing: 0.03em;
     text-transform: uppercase;
-    backdrop-filter: blur(6px);
   }
   &__estado--pendiente {
     background: rgb(156 99 22 / 92%);

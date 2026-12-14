@@ -1,10 +1,10 @@
 <template>
   <q-page class="contenedor-pagina">
-    <div class="contenedor-formulario">
-      <div class="row items-center q-gutter-sm q-mb-lg">
+    <div>
+      <header class="cabecera-gestion justify-start">
         <q-btn flat round icon="arrow_back" aria-label="Volver" @click="enrutador.back()" />
         <h1 class="titulo-pagina">Editar publicación</h1>
-      </div>
+      </header>
 
       <estado-contenido
         v-if="!producto"

@@ -1,7 +1,7 @@
 import type { Categoria } from './Categoria';
 import type { ResumenUsuario } from './Usuario';
 
-export type EstadoProducto = 'activo' | 'vendido' | 'eliminado';
+export type EstadoProducto = 'activo' | 'reservado' | 'vendido' | 'eliminado';
 export type EstadoModeracion = 'pendiente' | 'aprobada' | 'rechazada' | 'correccion' | 'oculta';
 
 export interface Producto {
@@ -18,6 +18,7 @@ export interface Producto {
   url_imagen: string | null;
   imagenes?: string[];
   estado: EstadoProducto;
+  tiene_republicacion?: boolean;
   estado_moderacion: EstadoModeracion;
   motivo_moderacion: string | null;
   actualizacion_pendiente?: boolean;

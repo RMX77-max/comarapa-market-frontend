@@ -14,9 +14,9 @@
       <p>{{ mensaje }}</p>
       <q-btn
         v-if="etiquetaAccion"
-        color="primary"
         :label="etiquetaAccion"
-        outline
+        class="accion-secundaria"
+        unelevated
         no-caps
         @click="$emit('accion')"
       />
@@ -48,8 +48,11 @@ defineEmits<{ accion: [] }>();
 <style scoped lang="scss">
 .estado-contenido {
   display: grid;
-  min-height: 240px;
-  padding: 36px 20px;
+  min-height: 12rem;
+  padding: var(--espacio-panel);
+  border: 1px dashed var(--borde);
+  border-radius: var(--radio-panel);
+  background: var(--panel-neutro);
   place-items: center;
   align-content: center;
   color: var(--texto-secundario);
@@ -58,7 +61,8 @@ defineEmits<{ accion: [] }>();
   h2 {
     margin: 14px 0 4px;
     color: var(--texto-principal);
-    font-size: 1.15rem;
+    font-size: var(--tam-titulo-tarjeta);
+    line-height: var(--interlinea-titulo);
     font-weight: 600;
   }
 

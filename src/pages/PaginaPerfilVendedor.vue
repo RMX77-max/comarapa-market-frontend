@@ -34,6 +34,10 @@
                 >
               </div>
               <p><q-icon name="place" /> {{ vendedor.ubicacion || 'Ubicación no configurada' }}</p>
+              <div v-if="vendedor.calificacion?.total" class="reputacion-vendedor">
+                <q-icon name="star" /><strong>{{ vendedor.calificacion.promedio?.toFixed(1) }}</strong>
+                <span>{{ vendedor.calificacion.total }} {{ vendedor.calificacion.total === 1 ? 'calificación' : 'calificaciones' }}</span>
+              </div>
             </div>
           </div>
           <p class="biografia-perfil">
@@ -180,7 +184,7 @@ onMounted(async () => {
   margin: 0;
   overflow-wrap: anywhere;
   color: var(--texto-principal);
-  font-size: clamp(1.55rem, 5vw, 2rem);
+  font-size: var(--tam-titulo-pagina);
   line-height: 1.1;
 }
 .insignia-verificada {
@@ -198,7 +202,8 @@ onMounted(async () => {
   padding: 5px 10px 5px 7px;
   border-radius: 999px;
   color: var(--texto-secundario);
-  background: var(--verde-suave, #e9f6ed);
+  background: var(--panel-verde);
+  overflow-wrap: anywhere;
   font-size: 0.86rem;
   line-height: 1.2;
 }
@@ -206,12 +211,16 @@ onMounted(async () => {
   color: #07843d;
   font-size: 20px;
 }
+.reputacion-vendedor { display: flex; align-items: center; gap: 5px; margin-top: 8px; color: var(--texto-principal); font-size: .86rem; }
+.reputacion-vendedor .q-icon { color: #f2a900; font-size: 20px; }
+.reputacion-vendedor span { color: var(--texto-secundario); }
 .biografia-perfil {
   margin: 12px 0 0;
   color: var(--texto-principal);
   font-size: 0.98rem;
   line-height: 1.55;
   white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 .encabezado-publicaciones {
   display: flex;
@@ -229,7 +238,7 @@ onMounted(async () => {
 .encabezado-publicaciones h2 {
   margin: 3px 0 0;
   color: var(--texto-principal);
-  font-size: clamp(1.25rem, 4vw, 1.65rem);
+  font-size: var(--tam-titulo-seccion);
   line-height: 1.15;
 }
 .encabezado-publicaciones .q-badge {
@@ -281,9 +290,6 @@ onMounted(async () => {
   }
   .nombre-verificado {
     gap: 5px;
-  }
-  .nombre-verificado h1 {
-    font-size: clamp(1.25rem, 5.8vw, 1.55rem);
   }
   .insignia-verificada {
     font-size: 24px;

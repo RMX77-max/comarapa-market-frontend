@@ -17,7 +17,7 @@
       </nav>
       <div class="encabezado-principal__acciones">
         <q-btn
-          v-if="ruta.name !== 'inicio'"
+          v-if="ruta.name !== 'inicio' || compacto"
           class="encabezado-principal__buscar"
           flat
           round
@@ -31,11 +31,22 @@
         />
       </div>
     </q-toolbar>
+    <div v-if="mostrarBuscadorInicio" class="encabezado-principal__buscador">
+      <button
+        type="button"
+        class="buscador-acceso"
+        aria-label="Buscar publicaciones en Comarapa Market"
+        @click="irABuscar"
+      >
+        <q-icon name="search" class="buscador-acceso__icono" />
+        <span class="buscador-acceso__texto">¿Qué estás buscando?</span>
+      </button>
+    </div>
   </q-header>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import MarcaComarapa from './MarcaComarapa.vue';
 import { useRoute, useRouter } from 'vue-router';
 import BotonNotificaciones from './BotonNotificaciones.vue';
@@ -43,6 +54,7 @@ import BotonNotificaciones from './BotonNotificaciones.vue';
 const ruta = useRoute();
 const enrutador = useRouter();
 const compacto = ref(false);
+const mostrarBuscadorInicio = computed(() => ruta.name === 'inicio');
 const rutasConEncabezadoDinamico = new Set(['inicio', 'buscar']);
 const opciones = [
   { nombre: 'inicio', etiqueta: 'Inicio', icono: 'home' },
@@ -76,17 +88,18 @@ watch(() => ruta.name, actualizarEncabezado);
 <style scoped lang="scss">
 .encabezado-principal {
   border-bottom: 0;
-  background: #004628;
-  color: #fff;
+  background: var(--marca-institucional);
+  color: var(--sobre-marca);
   box-shadow: 0 8px 28px rgb(0 70 40 / 18%);
   backdrop-filter: blur(10px);
   transition: box-shadow 180ms ease;
 
   &__contenido {
-    width: min(100%, 1200px);
+    width: 100%;
+    max-width: 1920px;
     min-height: 72px;
     margin: 0 auto;
-    padding: 4px 16px;
+    padding: 4px clamp(16px, 2vw, 28px);
     transition: min-height 180ms ease;
   }
 
@@ -115,24 +128,78 @@ watch(() => ruta.name, actualizarEncabezado);
   &__acciones {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 4px;
   }
+
+  &__buscador {
+    max-height: 60px;
+    padding: 0 10px 9px;
+    overflow: hidden;
+    transition:
+      max-height 180ms ease,
+      padding 180ms ease,
+      opacity 180ms ease;
+  }
+
+  &--compacto &__buscador {
+    max-height: 0;
+    padding-bottom: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .buscador-acceso {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    min-height: 42px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--fondo);
+    color: var(--texto-secundario);
+    font-family: var(--fuente-texto);
+    font-size: 0.84rem;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgb(0 35 20 / 16%);
+
+    &__icono {
+      flex: 0 0 auto;
+      color: var(--primario-oscuro);
+      font-size: 20px;
+    }
+
+    &__texto {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+  }
+
   &__buscar {
     width: 0;
     opacity: 0;
     overflow: hidden;
     pointer-events: none;
     transition: all 180ms ease;
-    color: #fff;
+    color: var(--sobre-marca);
   }
   &__notificaciones {
     margin-left: 3px;
-    color: #fff;
+    color: var(--sobre-marca);
     background: transparent;
   }
 
   :deep(.encabezado-principal__notificaciones.q-btn) {
-    color: #fff !important;
+    color: var(--sobre-marca) !important;
+  }
+}
+
+@media (min-width: 600px) {
+  .encabezado-principal__buscador {
+    display: none;
   }
 }
 
@@ -140,12 +207,12 @@ watch(() => ruta.name, actualizarEncabezado);
   .encabezado-principal {
     &__contenido {
       min-height: 58px;
-      padding: 2px 12px;
+      padding: 3px 10px;
     }
 
     :deep(.marca-comarapa__logo) {
-      width: 166px;
-      height: 40px;
+      width: 174px;
+      height: 42px;
     }
 
     &--compacto {
@@ -154,8 +221,8 @@ watch(() => ruta.name, actualizarEncabezado);
       }
 
       :deep(.marca-comarapa__logo) {
-        width: 154px;
-        height: 37px;
+        width: 158px;
+        height: 38px;
       }
     }
   }
@@ -166,19 +233,18 @@ watch(() => ruta.name, actualizarEncabezado);
   gap: 4px;
 
   &__activa {
-    color: var(--coral);
-    background: var(--coral-suave);
+    color: var(--sobre-marca);
+    background: var(--primario);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 18%);
   }
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1100px) {
   .encabezado-principal {
     border: 0;
     border-radius: 0 0 14px 14px;
     &__contenido {
-      width: min(100%, 1480px);
       min-height: 74px;
-      padding-inline: 32px;
     }
 
     :deep(.marca-comarapa__logo) {
@@ -191,7 +257,7 @@ watch(() => ruta.name, actualizarEncabezado);
       padding-left: 18px;
       border-left: 1px solid rgb(255 255 255 / 30%);
       border-radius: 0;
-      color: #fff;
+      color: var(--sobre-marca);
     }
   }
 
@@ -200,29 +266,33 @@ watch(() => ruta.name, actualizarEncabezado);
     gap: 14px;
 
     .q-btn {
-      min-height: 48px;
+      min-height: 46px;
       padding-inline: 16px;
-      border-radius: 12px;
-      color: #fff;
+      border-radius: 999px;
+      color: var(--sobre-marca);
+      transition:
+        background 160ms ease,
+        color 160ms ease;
+
+      &:hover {
+        background: rgb(255 255 255 / 10%);
+      }
     }
 
     &__activa {
-      position: relative;
-      background: rgb(255 255 255 / 10%);
+      background: var(--primario) !important;
+      color: var(--sobre-marca);
+      box-shadow: 0 6px 16px rgb(0 0 0 / 18%);
 
-      &::after {
-        position: absolute;
-        right: 14px;
-        bottom: 0;
-        left: 14px;
-        height: 4px;
-        border-radius: 4px 4px 0 0;
-      background: var(--primario-claro);
-        content: '';
+      &:hover {
+        background: var(--primario) !important;
       }
     }
   }
   .encabezado-principal__buscar {
+    display: none;
+  }
+  .encabezado-principal__buscador {
     display: none;
   }
 }

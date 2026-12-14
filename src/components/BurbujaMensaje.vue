@@ -1,8 +1,10 @@
 <template>
   <div class="fila-mensaje" :class="{ 'fila-mensaje--propio': propio }">
-    <div class="burbuja-mensaje" :class="{ 'burbuja-mensaje--propia': propio }">
-      <p v-if="!ubicacionCompartida">{{ mensaje.mensaje }}</p>
-      <div v-else class="ubicacion-compartida">
+    <div class="burbuja-mensaje" :class="{ 'burbuja-mensaje--propia': propio, 'burbuja-mensaje--evento': mensaje.evento_comercial }">
+      <imagen-privada v-if="mensaje.imagen" class="adjunto-mensaje" :src="mensaje.imagen" alt="Imagen adjunta al mensaje" />
+      <p v-if="!ubicacionCompartida && mensaje.mensaje">{{ mensaje.mensaje }}</p>
+      <q-btn v-if="mensaje.evento_comercial?.tipo === 'cita_inmobiliaria'" flat dense no-caps color="primary" icon="event" label="Ver visita" @click="$emit('verCita', mensaje.evento_comercial.id)" />
+      <div v-if="ubicacionCompartida" class="ubicacion-compartida">
         <q-icon name="location_on" />
         <div><strong>Ubicación compartida</strong><span>Abre el punto exacto en el mapa</span></div>
         <q-btn
@@ -23,13 +25,15 @@
 import { computed } from 'vue';
 import type { Mensaje } from 'src/models/Mensaje';
 import { formatearFechaCorta } from 'src/utils/formatearFecha';
+import ImagenPrivada from './ImagenPrivada.vue';
 
 const propiedades = defineProps<{ mensaje: Mensaje; propio: boolean }>();
+defineEmits<{ verCita: [id: number] }>();
 const ubicacionCompartida = computed(
   () =>
-    propiedades.mensaje.mensaje.match(
+    !propiedades.mensaje.evento_comercial && propiedades.mensaje.mensaje.match(
       /https:\/\/www\.google\.com\/maps\?q=-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?/i,
-    )?.[0] ?? '',
+    )?.[0] || '',
 );
 </script>
 
@@ -78,20 +82,23 @@ const ubicacionCompartida = computed(
   &--propia {
     border-radius: 16px 16px 4px;
     border-color: color-mix(in srgb, var(--primario) 25%, var(--borde));
-    background: color-mix(in srgb, var(--primario) 13%, var(--fondo));
+    background: var(--panel-verde);
   }
+  &--evento { background: var(--panel-azul); color: var(--texto-panel-azul); }
 
   p {
     margin: 0;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   time {
     display: block;
     margin-top: 4px;
     color: var(--texto-secundario);
-    font-size: 0.68rem;
+    font-size: var(--tam-texto-secundario);
     text-align: right;
   }
 }
+.adjunto-mensaje { max-width: min(240px, 100%); max-height: 260px; object-fit: contain; border-radius: 8px; }
 </style>

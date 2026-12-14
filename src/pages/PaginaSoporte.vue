@@ -213,15 +213,15 @@ onMounted(() => void cargar());
 .pagina-soporte {
   width: min(100%, 1100px);
   margin: auto;
-  padding: clamp(20px, 4vw, 42px) clamp(14px, 3vw, 28px) 110px;
+  padding: var(--espacio-pagina) var(--espacio-pagina) 7rem;
 }
 .cabecera-soporte {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: clamp(22px, 4vw, 38px);
-  border-radius: 24px;
-  background: var(--superficie-suave);
+  padding: var(--espacio-panel);
+  border-radius: var(--radio-panel);
+  background: linear-gradient(105deg, var(--panel-verde), var(--fondo));
 }
 .cabecera-soporte h1,
 .cabecera-soporte p,
@@ -233,9 +233,11 @@ onMounted(() => void cargar());
   margin-top: 8px;
   color: var(--texto-secundario);
 }
+.cabecera-soporte h1 { font-size: var(--tam-titulo-pagina); line-height: var(--interlinea-titulo); }
+.tarjeta-formulario h2, .titulo-historial h2 { font-size: var(--tam-titulo-seccion); line-height: var(--interlinea-titulo); }
 .cabecera-soporte > .q-icon {
-  font-size: clamp(56px, 10vw, 96px);
-  color: var(--coral);
+  font-size: var(--tam-titulo-pagina);
+  color: var(--texto-panel-verde);
   opacity: 0.85;
 }
 .etiqueta {
@@ -253,7 +255,7 @@ onMounted(() => void cargar());
 .tarjeta-formulario,
 .lista-solicitudes {
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: var(--radio-panel);
   background: var(--fondo);
 }
 .titulo-historial {

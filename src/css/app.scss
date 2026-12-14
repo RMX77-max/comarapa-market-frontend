@@ -21,11 +21,59 @@
   --texto-secundario: #64746b;
   --borde: #dfe5e1;
   --peligro: #b83a3a;
+  --marca-institucional: #{$institucional};
+  --crema-institucional: #{$crema};
+  --navegacion-admin: #{$marino};
+  --marca-activa: #{$activo};
+  --indicador-azul: #{$marino};
+  --indicador-verde: #{$comunicacion};
+  --indicador-ambar: #{$ambar-suave};
+  --indicador-texto-ambar: #694311;
+  --panel-base: #eef2ef;
+  --panel-neutro: #f4f6f8;
+  --panel-azul: #{$azul-suave};
+  --panel-verde: #{$verde-suave};
+  --panel-verde-claro: #eaf4e7;
+  --panel-rojo: #{$rojo-suave};
+  --texto-panel-rojo: #{$rojo-semantico};
+  --texto-panel-verde: #{$comunicacion};
+  --texto-panel-azul: #{$marino};
+  --ambar-comercial: #8a5a12;
+  --sobre-marca: #fff;
+  --superficie-calida: #fffaf1;
+  --espacio-pagina: clamp(.625rem, 2vw, 1.75rem);
+  --espacio-panel: clamp(.75rem, 1.5vw, 1.25rem);
+  --radio-panel: .75rem;
+  --alto-tactil: 2.75rem;
+  --sombra-panel: 0 3px 14px rgb(21 38 67 / 7%);
+  --tam-financiero: clamp(1.25rem, 1.13rem + .55vw, 1.75rem);
   --sombra-suave: 0 10px 30px rgb(0 70 40 / 9%);
   --radio-pequeno: 12px;
   --radio-medio: 18px;
   --radio-grande: 26px;
   --fuente-titulos: 'Poppins', sans-serif;
+  --tam-titulo-pagina: clamp(1.375rem, 1.15rem + 1vw, 2rem);
+  --tam-titulo-dialogo: clamp(1.125rem, 1rem + .55vw, 1.5rem);
+  --tam-titulo-seccion: clamp(1.125rem, 1rem + .65vw, 1.5rem);
+  --tam-titulo-comercial: clamp(1rem, .94rem + .3vw, 1.25rem);
+  --tam-titulo-tarjeta: clamp(1rem, .95rem + .25vw, 1.125rem);
+  --tam-nombre-producto: clamp(.875rem, .85rem + .18vw, 1rem);
+  --tam-nombre-grupo: clamp(.9375rem, .9rem + .25vw, 1.0625rem);
+  --tam-texto: clamp(.875rem, .85rem + .12vw, 1rem);
+  --tam-texto-secundario: clamp(.75rem, .73rem + .1vw, .8125rem);
+  --tam-etiqueta: clamp(.75rem, .72rem + .1vw, .8125rem);
+  --tam-importe: clamp(1rem, .9rem + .5vw, 1.375rem);
+  --tam-precio: clamp(1.0625rem, 1rem + .42vw, 1.375rem);
+  --tam-estado: .8125rem;
+  --tam-boton-inicio: clamp(.8125rem, .8rem + .1vw, .875rem);
+  --interlinea-titulo: 1.25;
+  --interlinea-nombre: 1.35;
+  --interlinea-texto: 1.5;
+  --interlinea-precio: 1.2;
+  --peso-titulo: 700;
+  --peso-nombre: 600;
+  --peso-precio: 700;
+  --peso-etiqueta: 600;
   --fuente-texto: 'Inter', sans-serif;
   --tamano-hero: clamp(2.125rem, 5vw, 3.5rem);
   --tamano-seccion: clamp(1.5rem, 3vw, 2.25rem);
@@ -60,11 +108,24 @@ body {
   color: var(--texto-principal);
   background: var(--fondo-secundario);
   font-family: var(--fuente-texto);
-  font-size: var(--tamano-base);
+  font-size: var(--tam-texto);
   -webkit-font-smoothing: antialiased;
 }
 
 .body--dark {
+  --crema-institucional: #172b22;
+  --panel-base: #0b1812;
+  --panel-neutro: #172b22;
+  --panel-azul: #202f47;
+  --panel-verde: #183b2a;
+  --panel-verde-claro: #143024;
+  --panel-rojo: #462929;
+  --texto-panel-rojo: #ffc0ba;
+  --texto-panel-verde: #ace3b9;
+  --texto-panel-azul: #d6e5fc;
+  --indicador-ambar: #493619;
+  --indicador-texto-ambar: #f9dfa7;
+  --sombra-panel: 0 3px 14px rgb(0 0 0 / 24%);
   --primario-oscuro: #9bdf9d;
   --primario: #72c47b;
   --primario-claro: #9bdf9d;
@@ -77,6 +138,7 @@ body {
   --fondo-azulado: #0b1812;
   --fondo: #10241b;
   --fondo-secundario: #0b1812;
+  --superficie-calida: #132a20;
   --texto-principal: #f4f7f4;
   --texto-secundario: #b3c2b8;
   --borde: #2c4b3a;
@@ -210,7 +272,7 @@ a {
   margin: 0;
   color: var(--azul-marino);
   font-family: var(--fuente-titulos);
-  font-size: var(--tamano-hero);
+  font-size: var(--tam-titulo-pagina);
   font-weight: 700;
   line-height: 1.2;
 }
@@ -243,7 +305,7 @@ a {
     margin: 0;
     color: var(--azul-marino);
     font-family: var(--fuente-titulos);
-    font-size: var(--tamano-seccion);
+    font-size: var(--tam-titulo-seccion);
     font-weight: 700;
   }
 }
@@ -252,7 +314,7 @@ a {
   min-height: 48px;
   border-radius: 14px;
   font-family: var(--fuente-titulos);
-  font-size: var(--tamano-boton);
+  font-size: var(--tam-boton-inicio);
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -262,7 +324,7 @@ a {
   min-height: 48px;
   border-radius: 14px;
   font-family: var(--fuente-titulos);
-  font-size: var(--tamano-boton);
+  font-size: var(--tam-boton-inicio);
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -286,7 +348,7 @@ a {
   place-items: center;
   background:
     radial-gradient(circle at 50% 0%, rgb(155 223 157 / 48%), transparent 44%),
-    #fefaef;
+    var(--crema-institucional);
 }
 
 .tarjeta-autenticacion {
@@ -380,6 +442,8 @@ body.capacitor.platform-android.q-safe-area-padding {
 .q-item__label {
   font-family: var(--fuente-texto);
 }
+
+@import './superficies.scss';
 
 @media (max-width: 359px) {
   .contenedor-pagina {

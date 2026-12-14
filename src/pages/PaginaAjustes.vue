@@ -1,10 +1,13 @@
 <template>
   <q-page class="pagina-ajustes contenedor-pagina">
-    <section class="ajustes-cabecera">
+    <header class="ajustes-cabecera cabecera-gestion">
+      <div>
       <span>PERSONALIZACIÓN</span>
       <h1>Apariencia</h1>
       <p>Elige cómo quieres ver Comarapa Market en este dispositivo.</p>
-    </section>
+      </div>
+      <q-icon name="contrast" />
+    </header>
 
     <section class="selector-tema" aria-label="Seleccionar tema">
       <button
@@ -56,9 +59,8 @@ const opciones: Array<{
 <style scoped lang="scss">
 .pagina-ajustes { max-width: 980px; }
 .ajustes-cabecera span { color: var(--coral); font-size: .75rem; font-weight: 800; letter-spacing: .1em; }
-.ajustes-cabecera h1 { margin: 4px 0; color: var(--azul-marino); font-size: clamp(1.8rem, 5vw, 2.7rem); }
 .ajustes-cabecera p { margin: 0; color: var(--texto-secundario); }
-.selector-tema { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+.selector-tema { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espacio-panel); }
 .selector-tema__opcion {
   position: relative;
   display: grid;
@@ -66,9 +68,9 @@ const opciones: Array<{
   padding: 12px;
   overflow: hidden;
   border: 1px solid var(--borde);
-  border-radius: 20px;
+  border-radius: var(--radio-panel);
   color: var(--texto-principal);
-  background: var(--fondo);
+  background: var(--panel-neutro);
   text-align: left;
   cursor: pointer;
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;

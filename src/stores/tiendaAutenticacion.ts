@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import type { Usuario } from 'src/models/Usuario';
+import type { PermisoAdministrativo, Usuario } from 'src/models/Usuario';
 import {
   cargarSesionPersistida,
   eliminarSesionPersistida,
@@ -17,6 +17,15 @@ export const useTiendaAutenticacion = defineStore('autenticacion', {
     esAdministrador: (estado) =>
       estado.usuario?.rol === 'administrador' || estado.usuario?.rol === 'superadministrador',
     esSuperadministrador: (estado) => estado.usuario?.rol === 'superadministrador',
+    esDelivery: (estado) => estado.usuario?.rol === 'delivery',
+    tienePermisoAdministrativo: (estado) => (permiso: string) => {
+      const usuario = estado.usuario;
+      if (!usuario) return false;
+      if (usuario.rol === 'superadministrador') return true;
+      return usuario.rol === 'administrador' &&
+        (usuario.permisos_administrativos === undefined ||
+          usuario.permisos_administrativos.includes(permiso as PermisoAdministrativo));
+    },
   },
   actions: {
     async inicializarSesion() {

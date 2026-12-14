@@ -9,6 +9,8 @@ export interface DatosFormularioProducto {
   direccion_recoleccion: string;
   ubicacion_recoleccion_url?: string;
   imagenes?: File[];
+  metodo_pago_vendedor: 'efectivo' | 'qr';
+  qr_pago?: File;
 }
 
 export interface FiltrosProductos {

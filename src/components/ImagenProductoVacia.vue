@@ -11,7 +11,7 @@
   height: 100%;
   min-height: 120px;
   place-items: center;
-  background: #eef1ef;
-  color: #a5ada8;
+  background: var(--panel-neutro);
+  color: var(--texto-secundario);
 }
 </style>

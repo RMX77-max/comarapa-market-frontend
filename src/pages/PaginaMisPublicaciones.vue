@@ -1,5 +1,6 @@
 <template>
   <q-page class="contenedor-pagina">
+    <header class="cabecera-gestion"><h1>Mis publicaciones</h1><q-icon name="inventory_2" /></header>
     <estado-contenido v-if="tienda.cargando" tipo="cargando" />
     <estado-contenido
       v-else-if="tienda.error"
@@ -39,6 +40,16 @@
               :to="{ name: 'editar-publicacion', params: { id: producto.id } }"
             />
             <q-btn
+              v-if="producto.estado === 'vendido' && !producto.tiene_republicacion"
+              class="accion-publicacion accion-publicacion--republicar"
+              unelevated no-caps icon="publish" label="Solicitar republicación" color="primary"
+              :to="{ name: 'publicar', query: { republicar: producto.id } }"
+              @keydown.stop
+            />
+            <p v-else-if="producto.estado === 'vendido' && producto.tiene_republicacion" class="republicacion-enviada">
+              Republicación enviada
+            </p>
+            <q-btn
               class="accion-publicacion accion-publicacion--eliminar"
               unelevated
               no-caps
@@ -52,6 +63,16 @@
         </template>
       </tarjeta-producto>
     </div>
+    <q-infinite-scroll
+      v-if="!tienda.cargando && !tienda.error"
+      :disable="!puedeCargarMas"
+      :offset="500"
+      @load="cargarSiguientePagina"
+    >
+      <template #loading>
+        <div class="carga-adicional"><q-spinner color="primary" size="32px" /> Cargando publicaciones…</div>
+      </template>
+    </q-infinite-scroll>
   </q-page>
 </template>
 
@@ -69,10 +90,21 @@ import { useQuasar } from 'quasar';
 const enrutador = useRouter();
 const tienda = useTiendaProductos();
 const publicaciones = computed(() => tienda.misPublicaciones);
+const puedeCargarMas = computed(() => Boolean(
+  tienda.paginacion
+  && tienda.paginacion.pagina_actual < tienda.paginacion.ultima_pagina,
+));
 const q = useQuasar();
 
-async function recargar(): Promise<void> {
-  await tienda.cargarMisPublicaciones();
+async function recargar(pagina = 1): Promise<void> {
+  await tienda.cargarMisPublicaciones(pagina);
+}
+async function cargarSiguientePagina(_indice: number, listo: () => void): Promise<void> {
+  await tienda.cargarMasMisPublicaciones();
+  if (tienda.errorCargaMas) {
+    q.notify({ type: 'negative', message: tienda.errorCargaMas });
+  }
+  listo();
 }
 function abrirProducto(producto: Producto): void {
   if (producto.estado !== 'activo' || producto.estado_moderacion !== 'aprobada') {
@@ -132,9 +164,49 @@ onMounted(() => void recargar());
     background: var(--azul-suave) !important;
   }
 
+  &--republicar {
+    grid-column: 1 / -1;
+    min-height: 44px;
+    :deep(.q-btn__content) { flex-wrap: wrap; }
+  }
+
   &--eliminar {
     color: var(--peligro) !important;
     background: rgb(184 58 58 / 12%) !important;
+  }
+}
+.republicacion-enviada { grid-column: 1 / -1; margin: 0; font-size: var(--tam-estado); }
+
+.carga-adicional {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  color: var(--texto-secundario);
+  font-size: .875rem;
+}
+
+@media (max-width: 599px) {
+  .acciones-publicacion {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+
+  .accion-publicacion {
+    width: 100%;
+    min-height: 34px;
+    font-size: .7rem;
+
+    &--republicar,
+    &--eliminar,
+    &--editar {
+      grid-column: 1;
+    }
+
+    &--republicar {
+      min-height: 38px;
+    }
   }
 }
 </style>

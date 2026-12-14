@@ -1,7 +1,15 @@
 import type { AuditoriaAdministrativa, ResumenAdministrativo } from 'src/models/Administracion';
 import type { Paginacion, RespuestaApi } from 'src/models/Api';
 import type { EstadoModeracion, Producto } from 'src/models/Producto';
+import type { PermisoAdministrativo } from 'src/models/Usuario';
 import { servicioApi } from './servicioApi';
+
+export type IndicadoresAtencion = Record<'mensajes' | 'publicaciones' | 'ventas' | 'compras' | 'pagos'
+  | 'productos' | 'inmuebles' | 'prestamos' | 'soporte' | 'reportes', number>;
+
+export async function obtenerIndicadoresAtencion(): Promise<IndicadoresAtencion> {
+  return (await servicioApi.get<RespuestaApi<IndicadoresAtencion>>('/administracion/atencion')).data.datos;
+}
 
 export async function obtenerResumenAdministrativo(): Promise<ResumenAdministrativo> {
   const respuesta =
@@ -14,6 +22,7 @@ export async function listarPublicacionesModeracion(parametros: {
   pagina?: number;
   estado?: EstadoModeracion | '';
   buscar?: string;
+  producto?: number;
 }): Promise<{ productos: Producto[]; paginacion: Paginacion }> {
   const respuesta = await servicioApi.get<
     RespuestaApi<{ productos: Producto[]; paginacion: Paginacion }>
@@ -50,7 +59,8 @@ export interface UsuarioAdministrado {
   email: string | null;
   telefono: string | null;
   telefono_verificado: boolean;
-  rol: 'usuario' | 'administrador' | 'superadministrador';
+  rol: 'usuario' | 'delivery' | 'administrador' | 'superadministrador';
+  permisos_administrativos: PermisoAdministrativo[];
   estado: 'activo' | 'suspendido' | 'bloqueado';
   motivo: string | null;
   suspendido_hasta: string | null;
@@ -76,6 +86,16 @@ export async function cambiarEstadoUsuario(
 }
 export async function cambiarRolUsuario(id: number, rol: string): Promise<void> {
   await servicioApi.patch(`/administracion/usuarios/${id}/rol`, { rol });
+}
+export async function cambiarPermisosAdministrador(
+  id: number,
+  permisos: PermisoAdministrativo[],
+): Promise<PermisoAdministrativo[]> {
+  const respuesta = await servicioApi.patch<RespuestaApi<{ permisos: PermisoAdministrativo[] }>>(
+    `/administracion/usuarios/${id}/permisos`,
+    { permisos },
+  );
+  return respuesta.data.datos.permisos;
 }
 export interface VerificacionTelefonoAdmin {
   id: number;

@@ -1,6 +1,6 @@
 <template>
-  <q-page class="pagina-panel">
-    <header class="panel-cabecera">
+  <q-page class="pagina-panel pagina-admin">
+    <header class="panel-cabecera cabecera-gestion">
       <div>
         <span class="sobrelinea">CENTRO DE CONTROL</span>
         <h1>Hola, {{ autenticacion.usuario?.nombre }}</h1>
@@ -8,6 +8,14 @@
       </div>
       <div class="panel-cabecera__acciones">
         <q-btn outline no-caps icon="storefront" label="Ver marketplace" :to="{ name: 'inicio' }" />
+        <q-btn
+          color="primary"
+          no-caps
+          icon="settings"
+          label="Operaciones"
+          :to="{ name: 'administracion-operaciones', query: { tab: 'soporte' } }"
+          unelevated
+        />
         <q-btn
           color="primary"
           no-caps
@@ -120,31 +128,31 @@
             <h2>Actividad comercial del mes</h2>
           </div>
           <q-btn
-            flat
+            unelevated
             no-caps
-            color="primary"
+            class="accion-consulta"
             icon-right="arrow_forward"
             label="Ver operaciones"
             :to="{ name: 'administracion-operaciones', query: { tab: 'ordenes' } }"
           />
         </div>
         <div class="resumen-comercial__rejilla">
-          <div>
+          <div class="dato-financiero tono-azul">
             <q-icon name="sync_alt" />
             <span>En curso</span>
             <strong>{{ resumen.operaciones.en_curso }}</strong>
           </div>
-          <div>
+          <div class="dato-financiero tono-verde">
             <q-icon name="payments" />
             <span>Ingresos</span>
             <strong>{{ moneda(resumen.caja_mes.ingresos) }}</strong>
           </div>
-          <div>
+          <div class="dato-financiero tono-rojo">
             <q-icon name="outbound" />
             <span>Egresos</span>
             <strong>{{ moneda(resumen.caja_mes.egresos) }}</strong>
           </div>
-          <div class="resumen-comercial__saldo">
+          <div class="dato-financiero tono-azul">
             <q-icon name="account_balance_wallet" />
             <span>Saldo del mes</span>
             <strong>{{ moneda(resumen.caja_mes.saldo) }}</strong>
@@ -152,24 +160,6 @@
         </div>
       </section>
 
-      <section class="accesos">
-        <div class="titulo-seccion">
-          <div>
-            <span>ACCESOS RÁPIDOS</span>
-            <h2>Administrar Comarapa Market</h2>
-          </div>
-        </div>
-        <div class="accesos__rejilla">
-          <router-link v-for="acceso in accesos" :key="acceso.etiqueta" :to="acceso.ruta">
-            <q-icon :name="acceso.icono" />
-            <div>
-              <strong>{{ acceso.etiqueta }}</strong
-              ><span>{{ acceso.descripcion }}</span>
-            </div>
-            <q-icon name="arrow_forward" />
-          </router-link>
-        </div>
-      </section>
     </template>
   </q-page>
 </template>
@@ -223,14 +213,6 @@ const metricas = computed(() =>
           ruta: { name: 'administracion-publicaciones' },
         },
         {
-          etiqueta: 'Pendientes de revisión',
-          valor: resumen.value.publicaciones.pendientes_revision,
-          detalle: 'Requieren atención',
-          icono: 'pending_actions',
-          clase: 'amarillo',
-          ruta: { name: 'administracion-publicaciones' },
-        },
-        {
           etiqueta: 'Ventas en curso',
           valor: resumen.value.operaciones.en_curso,
           detalle: `${resumen.value.operaciones.pagadas} pagadas`,
@@ -281,38 +263,6 @@ const prioridades = computed(() => [
       ]
     : []),
 ]);
-const accesos = [
-  {
-    etiqueta: 'Publicaciones',
-    descripcion: 'Moderar contenido y gestionar precios',
-    icono: 'inventory_2',
-    ruta: { name: 'administracion-publicaciones' },
-  },
-  {
-    etiqueta: 'Usuarios',
-    descripcion: 'Roles, estados y cuentas',
-    icono: 'manage_accounts',
-    ruta: { name: 'administracion-usuarios' },
-  },
-  {
-    etiqueta: 'Mensajes',
-    descripcion: 'Atender conversaciones de compradores',
-    icono: 'chat_bubble_outline',
-    ruta: { name: 'administracion-mensajes' },
-  },
-  {
-    etiqueta: 'Operaciones',
-    descripcion: 'Soporte, reportes, compras y pagos',
-    icono: 'monitoring',
-    ruta: { name: 'administracion-operaciones' },
-  },
-  {
-    etiqueta: 'Servicios especiales',
-    descripcion: prestamosHabilitados ? 'Solicitudes, inmuebles y préstamos' : 'Solicitudes e inmuebles',
-    icono: 'business_center',
-    ruta: { name: 'administracion-servicios' },
-  },
-];
 async function cargarResumen(): Promise<void> {
   cargando.value = true;
   error.value = '';
@@ -339,41 +289,23 @@ onMounted(cargarResumen);
 
 <style scoped lang="scss">
 .pagina-panel {
-  width: min(100%, 1440px);
-  margin: auto;
-  padding: clamp(18px, 3vw, 36px);
-  color: var(--texto-oscuro);
-}
-.panel-cabecera {
-  display: flex;
-  gap: 20px;
-  align-items: flex-end;
-  justify-content: space-between;
-  margin-bottom: 26px;
+  padding-block-end: 2rem;
 }
 .sobrelinea,
 .titulo-seccion span {
-  color: var(--coral);
+  color: var(--texto-panel-verde);
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.12em;
 }
-.panel-cabecera h1 {
-  margin: 4px 0;
-  color: var(--azul-marino);
-  font-size: clamp(1.7rem, 4vw, 2.5rem);
-}
-.panel-cabecera p {
-  margin: 0;
-  color: var(--texto-secundario);
-}
 .panel-cabecera__acciones {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
 }
 .metricas {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: 14px;
 }
 .metrica {
@@ -384,11 +316,12 @@ onMounted(cargarResumen);
   min-width: 0;
   padding: 18px;
   border: 1px solid var(--borde);
-  border-radius: 18px;
+  border-radius: var(--radio-panel);
   background: var(--fondo);
   color: inherit;
   text-decoration: none;
-  box-shadow: 0 8px 24px rgb(19 43 91 / 6%);
+  box-shadow: var(--sombra-panel);
+  overflow-wrap: anywhere;
   transition:
     transform 0.18s,
     box-shadow 0.18s;
@@ -417,7 +350,7 @@ onMounted(cargarResumen);
 }
 .metrica strong {
   color: var(--azul-marino);
-  font-size: 1.6rem;
+  font-size: var(--tam-financiero);
   line-height: 1.1;
 }
 .metrica em {
@@ -433,45 +366,48 @@ onMounted(cargarResumen);
   font-size: 15px;
 }
 .azul {
-  color: #245fc5;
-  background: #e8f0ff;
+  color: var(--texto-panel-azul);
+  background: var(--panel-azul);
 }
 .coral {
-  color: #db4d27;
-  background: var(--coral-suave);
+  color: var(--indicador-texto-ambar);
+  background: var(--indicador-ambar);
 }
 .amarillo {
-  color: #a86d00;
-  background: var(--coral-suave);
+  color: var(--indicador-texto-ambar);
+  background: var(--indicador-ambar);
 }
 .verde {
-  color: #16815b;
-  background: var(--azul-suave);
+  color: var(--texto-panel-verde);
+  background: var(--panel-verde);
 }
 .panel-rejilla {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr);
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   gap: 18px;
   margin-top: 18px;
 }
 .tarjeta-panel,
 .accesos {
-  padding: 22px;
+  padding: var(--espacio-panel);
   border: 1px solid var(--borde);
-  border-radius: 20px;
+  border-radius: var(--radio-panel);
   background: var(--fondo);
-  box-shadow: 0 8px 24px rgb(19 43 91 / 5%);
+  box-shadow: var(--sombra-panel);
 }
 .titulo-seccion {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
   margin-bottom: 16px;
 }
 .titulo-seccion h2 {
   margin: 2px 0 0;
   color: var(--azul-marino);
-  font-size: 1.15rem;
+  font-size: var(--tam-titulo-seccion);
+  line-height: var(--interlinea-titulo);
 }
 .lista-prioridades {
   display: grid;
@@ -517,7 +453,7 @@ onMounted(cargarResumen);
 }
 .grafico-resumen__valor strong {
   color: var(--azul-marino);
-  font-size: 2rem;
+  font-size: var(--tam-financiero);
 }
 .grafico-resumen__valor span {
   color: var(--texto-secundario);
@@ -564,34 +500,22 @@ onMounted(cargarResumen);
 }
 .resumen-comercial__rejilla {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: 12px;
 }
 .resumen-comercial__rejilla > div {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 3px 10px;
   align-items: center;
-  padding: 16px;
-  border: 1px solid var(--borde);
-  border-radius: 15px;
-  background: var(--fondo-pagina);
 }
 .resumen-comercial__rejilla .q-icon {
   grid-row: 1 / 3;
-  color: var(--coral);
   font-size: 25px;
 }
 .resumen-comercial__rejilla span {
   color: var(--texto-secundario);
-  font-size: 0.75rem;
-}
-.resumen-comercial__rejilla strong {
-  color: var(--azul-marino);
-  font-size: 1.05rem;
-}
-.resumen-comercial__saldo {
-  border-color: color-mix(in srgb, var(--coral) 35%, var(--borde)) !important;
+  font-size: var(--tam-texto-secundario);
 }
 .accesos__rejilla {
   display: grid;
@@ -624,30 +548,16 @@ onMounted(cargarResumen);
   line-height: 1.25;
 }
 @media (max-width: 1100px) {
-  .metricas {
-    grid-template-columns: repeat(2, 1fr);
-  }
   .accesos__rejilla {
     grid-template-columns: repeat(2, 1fr);
   }
-  .resumen-comercial__rejilla {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
-@media (max-width: 700px) {
-  .pagina-panel {
-    padding: 16px 14px 24px;
-  }
+@container pagina-admin (max-width: 44rem) {
   .panel-cabecera {
     align-items: stretch;
     flex-direction: column;
     gap: 12px;
     margin-bottom: 18px;
-  }
-  .panel-cabecera h1 {
-    margin: 2px 0;
-    font-size: clamp(1.35rem, 7vw, 1.75rem);
-    line-height: 1.2;
   }
   .panel-cabecera p {
     font-size: 0.86rem;
@@ -658,9 +568,6 @@ onMounted(cargarResumen);
   }
   .panel-rejilla {
     grid-template-columns: 1fr;
-  }
-  .metricas {
-    grid-template-columns: 1fr 1fr;
   }
   .metrica {
     padding: 14px;
@@ -674,14 +581,8 @@ onMounted(cargarResumen);
   }
 }
 @media (max-width: 420px) {
-  .metricas {
-    grid-template-columns: 1fr;
-  }
   .panel-cabecera__acciones {
     flex-direction: column;
-  }
-  .resumen-comercial__rejilla {
-    grid-template-columns: 1fr;
   }
 }
 </style>

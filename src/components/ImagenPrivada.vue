@@ -23,10 +23,11 @@ watch(
   async (src) => {
     liberar();
     if (!src) return;
-    controlador = new AbortController();
+    const carga = new AbortController();
+    controlador = carga;
     try {
-      const respuesta = await servicioApi.get<Blob>(src, { responseType: 'blob', signal: controlador.signal });
-      urlTemporal.value = URL.createObjectURL(respuesta.data);
+      const respuesta = await servicioApi.get<Blob>(src, { responseType: 'blob', signal: carga.signal });
+      if (!carga.signal.aborted) urlTemporal.value = URL.createObjectURL(respuesta.data);
     } catch {
       // Conserva el marcador neutro si la imagen no está autorizada.
     }

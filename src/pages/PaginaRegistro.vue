@@ -98,6 +98,24 @@
           <template #prepend><q-icon name="lock_outline" size="20px" /></template>
         </q-input>
 
+        <q-checkbox
+          v-model="aceptaTerminos"
+          class="aceptacion-legal"
+          :disable="cargando"
+          color="primary"
+        >
+          <span>
+            Acepto los
+            <a href="/terminos-y-condiciones/" target="_blank" rel="noopener noreferrer"
+              >Términos y condiciones</a
+            >
+            y la
+            <a href="/politica-de-privacidad/" target="_blank" rel="noopener noreferrer"
+              >Política de privacidad</a
+            >. Entiendo que los precios publicados pueden ser negociados por Comarapa Market.
+          </span>
+        </q-checkbox>
+
         <q-btn
           class="boton-principal full-width"
           color="primary"
@@ -105,6 +123,7 @@
           type="submit"
           unelevated
           :loading="cargando"
+          :disable="!aceptaTerminos"
         />
       </q-form>
 
@@ -170,6 +189,7 @@ const email = ref('');
 const telefono = ref('');
 const contrasena = ref('');
 const confirmacionContrasena = ref('');
+const aceptaTerminos = ref(false);
 const mostrarContrasena = ref(false);
 const cargando = ref(false);
 const error = ref('');
@@ -192,6 +212,7 @@ async function registrar(): Promise<void> {
       ...(email.value.trim() ? { email: email.value.trim().toLowerCase() } : {}),
       contrasena: contrasena.value,
       confirmacion_contrasena: confirmacionContrasena.value,
+      acepta_terminos: aceptaTerminos.value,
     });
     autenticacion.establecerSesion(sesion.usuario, sesion.token);
     solicitudVerificacion.value = await solicitarVerificacionTelefono(`+591${telefono.value}`);
@@ -247,5 +268,15 @@ async function continuar(): Promise<void> {
   margin: 18px;
   font-size: 2rem;
   letter-spacing: 0.2em;
+}
+.aceptacion-legal {
+  align-items: flex-start;
+  color: var(--texto-secundario);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.aceptacion-legal a {
+  color: var(--verde-principal);
+  font-weight: 700;
 }
 </style>

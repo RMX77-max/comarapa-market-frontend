@@ -15,6 +15,7 @@ export async function registrar(datos: {
   email?: string;
   contrasena: string;
   confirmacion_contrasena: string;
+  acepta_terminos: boolean;
 }): Promise<DatosSesion> {
   const respuesta = await servicioApi.post<RespuestaApi<DatosSesion>>('/registro', datos);
   return respuesta.data.datos;

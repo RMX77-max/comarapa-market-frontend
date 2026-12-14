@@ -1,8 +1,17 @@
-import type { RouteRecordRaw } from 'vue-router';
+import type { RouteLocationNormalized, RouteRecordRaw } from 'vue-router';
 
 const prestamosHabilitados = process.env.PRESTAMOS_HABILITADOS === 'true';
 
 const routes: RouteRecordRaw[] = [
+  {
+    path: '/delivery',
+    component: () => import('layouts/DisenoDelivery.vue'),
+    meta: { requiereAutenticacion: true, requiereDelivery: true },
+    children: [
+      { path: '', name: 'delivery-envios', component: () => import('pages/delivery/PaginaEnviosDelivery.vue'), meta: { titulo: 'Entregas' } },
+      { path: 'notificaciones', name: 'delivery-notificaciones', component: () => import('pages/PaginaNotificaciones.vue'), meta: { titulo: 'Notificaciones' } },
+    ],
+  },
   {
     path: '/iniciar-sesion',
     component: () => import('layouts/DisenoAutenticacion.vue'),
@@ -60,7 +69,7 @@ const routes: RouteRecordRaw[] = [
         path: '',
         name: 'administracion',
         component: () => import('pages/administracion/PaginaPanelAdministrativo.vue'),
-        meta: { titulo: 'Panel administrativo' },
+        meta: { titulo: 'Panel administrativo', permisoAdministrativo: 'resumen' },
       },
       {
         path: 'notificaciones',
@@ -72,37 +81,49 @@ const routes: RouteRecordRaw[] = [
         path: 'publicaciones',
         name: 'administracion-publicaciones',
         component: () => import('pages/administracion/PaginaModeracionPublicaciones.vue'),
-        meta: { titulo: 'Moderación de publicaciones' },
+        meta: { titulo: 'Moderación de publicaciones', permisoAdministrativo: 'publicaciones' },
+      },
+      {
+        path: 'publicidad',
+        name: 'administracion-publicidad',
+        component: () => import('pages/administracion/PaginaPublicidadAdministracion.vue'),
+        meta: { titulo: 'Publicidad', permisoAdministrativo: 'publicidad' },
       },
       {
         path: 'usuarios',
         name: 'administracion-usuarios',
         component: () => import('pages/administracion/PaginaUsuariosAdministracion.vue'),
-        meta: { titulo: 'Usuarios' },
+        meta: { titulo: 'Usuarios', permisoAdministrativo: 'usuarios' },
       },
       {
         path: 'operaciones',
         name: 'administracion-operaciones',
         component: () => import('pages/administracion/PaginaOperacionesAdministrativas.vue'),
-        meta: { titulo: 'Centro de operaciones' },
+        meta: { titulo: 'Centro de operaciones', permisoAdministrativo: 'operaciones' },
+      },
+      {
+        path: 'envios',
+        name: 'administracion-envios',
+        component: () => import('pages/administracion/PaginaEnviosAdministracion.vue'),
+        meta: { titulo: 'Entregas', permisoAdministrativo: 'envios' },
       },
       {
         path: 'mensajes',
         name: 'administracion-mensajes',
-        component: () => import('pages/PaginaMensajes.vue'),
-        meta: { titulo: 'Mensajes' },
+        component: () => import('pages/PaginaCentroMensajes.vue'),
+        meta: { titulo: 'Mensajes', permisoAdministrativo: 'mensajes' },
       },
       {
         path: 'mensajes/:id',
         name: 'administracion-mensajes-conversacion',
-        component: () => import('pages/PaginaConversacion.vue'),
-        meta: { titulo: 'Mensaje' },
+        component: () => import('pages/PaginaCentroMensajes.vue'),
+        meta: { titulo: 'Mensaje', permisoAdministrativo: 'mensajes' },
       },
       {
         path: 'servicios',
         name: 'administracion-servicios',
         component: () => import('pages/administracion/PaginaServiciosEspecialesAdministracion.vue'),
-        meta: { titulo: 'Servicios especiales' },
+        meta: { titulo: 'Servicios especiales', permisoAdministrativo: 'servicios' },
       },
       {
         path: 'soporte',
@@ -116,45 +137,76 @@ const routes: RouteRecordRaw[] = [
         path: 'auditoria',
         name: 'auditoria-administrativa',
         component: () => import('pages/administracion/PaginaAuditoriaAdministrativa.vue'),
-        meta: { titulo: 'Auditoría', requiereAdministrador: true },
+        meta: { titulo: 'Auditoría', requiereAdministrador: true, permisoAdministrativo: 'auditoria' },
       },
     ],
   },
   {
     path: '/',
     component: () => import('layouts/DisenoPrincipal.vue'),
-    meta: { requiereAutenticacion: true },
     children: [
       {
         path: '',
-        redirect: '/iniciar-sesion',
+        redirect: '/inicio',
       },
       {
         path: 'notificaciones',
         name: 'notificaciones',
         component: () => import('pages/PaginaNotificaciones.vue'),
-        meta: { titulo: 'Notificaciones' },
+        meta: { requiereAutenticacion: true, titulo: 'Notificaciones' },
       },
-      { path: 'soporte', name: 'soporte', component: () => import('pages/PaginaSoporte.vue') },
-      { path: 'ordenes', name: 'ordenes', component: () => import('pages/PaginaOrdenes.vue') },
+      {
+        path: 'soporte',
+        name: 'soporte',
+        component: () => import('pages/PaginaSoporte.vue'),
+        meta: { requiereAutenticacion: true },
+      },
+      {
+        path: 'compras',
+        redirect: (ruta) => ({ name: 'ordenes', query: ruta.query }),
+      },
+      {
+        path: 'ordenes',
+        name: 'ordenes',
+        component: () => import('pages/PaginaOrdenes.vue'),
+        meta: { requiereAutenticacion: true },
+      },
       {
         path: 'solicitar-producto',
         name: 'solicitar-producto',
+        beforeEnter: (to) => to.query.solicitud ? { name: 'ordenes', query: { tab: 'solicitudes', tipo: 'productos', solicitud: to.query.solicitud } } : true,
         component: () => import('pages/PaginaSolicitarProducto.vue'),
+        meta: { requiereAutenticacion: true },
+      },
+      {
+        path: 'necesidades/:id/ofrecer',
+        name: 'ofrecer-producto-solicitado',
+        component: () => import('pages/PaginaOfrecerProductoSolicitado.vue'),
+        meta: { requiereAutenticacion: true },
       },
       ...(prestamosHabilitados
         ? [
             {
               path: 'solicitar-prestamo',
               name: 'solicitar-prestamo',
+              beforeEnter: (to: RouteLocationNormalized) => to.query.solicitud ? { name: 'ordenes', query: { tab: 'solicitudes', tipo: 'prestamos', solicitud: to.query.solicitud } } : true,
               component: () => import('pages/PaginaPrestamosRedisenada.vue'),
+              meta: { requiereAutenticacion: true },
             },
           ]
-        : []),
+         : [{
+             path: 'solicitar-prestamo',
+              redirect: { name: 'inicio' },
+           }]),
       {
         path: 'inmuebles',
         name: 'inmuebles',
         component: () => import('pages/PaginaInmueblesRedisenada.vue'),
+      },
+      {
+        path: 'inmuebles/:id',
+        name: 'detalle-inmueble',
+        component: () => import('pages/PaginaDetalleInmueble.vue'),
       },
       {
         path: 'inicio',
@@ -183,7 +235,7 @@ const routes: RouteRecordRaw[] = [
         path: 'guardados',
         name: 'guardados',
         component: () => import('pages/PaginaGuardados.vue'),
-        meta: { titulo: 'Guardados' },
+        meta: { requiereAutenticacion: true, titulo: 'Guardados' },
       },
       {
         path: 'publicar',
@@ -194,13 +246,13 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'mensajes',
         name: 'mensajes',
-        component: () => import('pages/PaginaMensajes.vue'),
+        component: () => import('pages/PaginaCentroMensajes.vue'),
         meta: { requiereAutenticacion: true, titulo: 'Mensajes' },
       },
       {
         path: 'mensajes/:id',
         name: 'conversacion',
-        component: () => import('pages/PaginaConversacion.vue'),
+        component: () => import('pages/PaginaCentroMensajes.vue'),
         meta: { requiereAutenticacion: true, titulo: 'Conversación', ocultarNavegacion: true },
       },
       {

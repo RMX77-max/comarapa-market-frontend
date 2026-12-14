@@ -40,7 +40,7 @@
           </q-carousel>
           <imagen-producto-vacia v-else />
         </div>
-        <div class="detalle-producto__informacion">
+        <div class="detalle-producto__informacion superficie-gestion">
           <span class="detalle-producto__categoria">{{ producto.categoria.nombre }}</span>
           <h1>{{ producto.titulo }}</h1>
           <div class="detalle-producto__precio">{{ formatearPrecio(producto.precio) }}</div>
@@ -82,6 +82,8 @@
             />
           </q-form>
           <div v-if="!esPropietario" class="acciones-producto">
+            <contacto-whatsapp v-if="autenticacion.usuario" institucional
+              :mensaje="`Hola, equipo de Comarapa Market. Quisiera consultar por ${producto.titulo}.`" />
             <q-btn outline color="primary" icon="share" label="Compartir" no-caps>
               <q-menu auto-close
                 ><q-list class="menu-compartir" separator>
@@ -150,10 +152,22 @@
         </div>
       </section>
     </template>
+    <dialogo-detalle-solicitud v-if="reportando && producto" id-titulo="reportar-publicacion"
+      titulo="Reportar publicación" :referencia="producto.titulo" tamano="mediano"
+      :ocupado="enviandoReporte" @cerrar="reportando = false">
+      <q-form id="form-reportar-publicacion" @submit="enviarReporte">
+        <q-input v-model="descripcionReporte" outlined type="textarea" autogrow maxlength="3000" label="Describe el problema" />
+        <q-banner v-if="errorReporte" class="text-negative" role="alert">{{ errorReporte }}</q-banner>
+      </q-form>
+      <template #acciones><q-btn color="negative" unelevated no-caps type="submit" form="form-reportar-publicacion"
+        label="Enviar reporte" :disable="!descripcionReporte.trim()" :loading="enviandoReporte" /></template>
+    </dialogo-detalle-solicitud>
   </q-page>
 </template>
 
 <script setup lang="ts">
+import ContactoWhatsapp from 'components/ContactoWhatsapp.vue';
+import DialogoDetalleSolicitud from 'components/DialogoDetalleSolicitud.vue';
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
@@ -165,7 +179,7 @@ import { formatearPrecio } from 'src/utils/formatearPrecio';
 import { formatearEstadoProducto } from 'src/utils/estadoProducto';
 import { useTiendaProductos } from 'src/stores/tiendaProductos';
 import { useTiendaAutenticacion } from 'src/stores/tiendaAutenticacion';
-import { crearConversacion, enviarMensaje } from 'src/services/servicioMensajes';
+import { crearConversacion } from 'src/services/servicioMensajes';
 import { obtenerMensajeError } from 'src/services/servicioApi';
 import { crearReporte } from 'src/services/servicioOperaciones';
 import { listarProductos } from 'src/services/servicioProductos';
@@ -204,10 +218,13 @@ const nivelEstadoProducto = computed(() => {
 
 async function contactar(): Promise<void> {
   if (!producto.value || !mensajeConsulta.value.trim()) return;
+  if (!autenticacion.estaAutenticado) {
+    await solicitarInicioSesion();
+    return;
+  }
   contactando.value = true;
   try {
-    const conversacion = await crearConversacion(producto.value.id);
-    await enviarMensaje(conversacion.id, mensajeConsulta.value.trim());
+    const conversacion = await crearConversacion(producto.value.id, mensajeConsulta.value.trim());
     await enrutador.push({ name: 'conversacion', params: { id: conversacion.id } });
   } catch (error) {
     q.notify({ type: 'negative', message: obtenerMensajeError(error) });
@@ -215,10 +232,25 @@ async function contactar(): Promise<void> {
     contactando.value = false;
   }
 }
+const reportando = ref(false);
+const enviandoReporte = ref(false);
+const descripcionReporte = ref('');
+const errorReporte = ref('');
 async function reportar(): Promise<void> {
   if (!producto.value) return;
-  const descripcion = window.prompt('Describe el problema con esta publicación:')?.trim();
-  if (!descripcion) return;
+  if (!autenticacion.estaAutenticado) {
+    await solicitarInicioSesion();
+    return;
+  }
+  descripcionReporte.value = '';
+  errorReporte.value = '';
+  reportando.value = true;
+}
+async function enviarReporte(): Promise<void> {
+  const descripcion = descripcionReporte.value.trim();
+  if (!producto.value || !descripcion || enviandoReporte.value) return;
+  enviandoReporte.value = true;
+  errorReporte.value = '';
   try {
     await crearReporte({
       producto_id: producto.value.id,
@@ -226,9 +258,12 @@ async function reportar(): Promise<void> {
       categoria: 'publicacion_inadecuada',
       descripcion,
     });
+    reportando.value = false;
     q.notify({ type: 'positive', message: 'Reporte enviado.' });
   } catch (error) {
-    q.notify({ type: 'negative', message: obtenerMensajeError(error) });
+    errorReporte.value = obtenerMensajeError(error);
+  } finally {
+    enviandoReporte.value = false;
   }
 }
 function datosCompartir() {
@@ -265,10 +300,21 @@ async function copiarEnlace(): Promise<void> {
   q.notify({ type: 'positive', message: 'Enlace copiado.' });
 }
 function cambiarGuardado(): void {
-  if (!producto.value || !autenticacion.usuario) return;
+  if (!producto.value) return;
+  if (!autenticacion.usuario) {
+    void solicitarInicioSesion();
+    return;
+  }
   guardado.value = alternarGuardado(autenticacion.usuario.id, producto.value.id);
   q.notify({
     message: guardado.value ? 'Publicación guardada.' : 'Publicación eliminada de Guardados.',
+  });
+}
+async function solicitarInicioSesion(): Promise<void> {
+  q.notify({ message: 'Inicia sesión para comprar, guardar o reportar publicaciones.' });
+  await enrutador.push({
+    name: 'iniciar-sesion',
+    query: { redireccion: ruta.fullPath },
   });
 }
 function abrirRelacionado(relacionado: Producto): void {
@@ -304,28 +350,34 @@ watch(
 
 <style scoped lang="scss">
 .detalle-producto {
+  width: min(100%, 86rem);
   &__contenido {
     display: grid;
     gap: 24px;
     margin-top: 14px;
   }
   &__imagen {
-    min-height: 290px;
+    min-height: 220px;
     overflow: hidden;
-    border-radius: var(--radio-grande);
-    background: #eef1ef;
+    border-radius: var(--radio-medio);
+    background: var(--panel-neutro);
   }
   &__imagen :deep(.q-img) {
     height: 100%;
-    min-height: 290px;
+    min-height: 220px;
   }
   &__carrusel {
-    height: clamp(310px, 65vw, 620px);
-    background: #eef1ef;
+    height: clamp(220px, 45vw, 540px);
+    background: var(--panel-neutro);
+  }
+  &__informacion {
+    min-width: 0;
+    padding: var(--espacio-panel);
+    overflow-wrap: anywhere;
   }
   &__informacion h1 {
     margin: 8px 0;
-    font-size: clamp(1.6rem, 5vw, 2.3rem);
+    font-size: var(--tam-titulo-pagina);
     font-weight: 600;
     line-height: 1.2;
   }
@@ -335,27 +387,28 @@ watch(
   &__descripcion h2 {
     margin: 0 0 6px;
     color: var(--texto-principal);
-    font-size: 0.9rem;
-    font-weight: 800;
+    font-size: var(--tam-titulo-tarjeta);
+    font-weight: 600;
+    line-height: var(--interlinea-titulo);
     letter-spacing: 0.02em;
   }
   &__descripcion p {
     margin: 0;
-    color: #000;
-    font-size: 1rem;
+    color: var(--texto-principal);
+    font-size: var(--tam-texto);
     line-height: 1.65;
     opacity: 1;
   }
   &__categoria,
   &__precio {
-    color: var(--coral);
+    color: var(--verde-principal);
     font-weight: 700;
   }
   &__categoria {
     font-size: 0.82rem;
   }
   &__precio {
-    font-size: 1.6rem;
+    font-size: var(--tam-financiero);
   }
   &__estado {
     display: flex;
@@ -365,7 +418,7 @@ watch(
     margin-top: 12px;
     padding: 9px 12px;
     border-radius: 12px;
-    background: var(--verde-suave, #e9f6ed);
+    background: var(--panel-verde);
     color: var(--verde-principal);
   }
   &__estado .q-icon {
@@ -576,21 +629,21 @@ watch(
 .productos-relacionados > h2 {
   margin: 0 0 14px;
   color: var(--azul-marino);
-  font-size: clamp(1rem, 4vw, 1.35rem);
-  white-space: nowrap;
+  font-size: var(--tam-titulo-seccion);
+  line-height: var(--interlinea-titulo);
 }
 .productos-relacionados__rejilla {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
-@media (min-width: 800px) {
+@media (min-width: 960px) {
   .detalle-producto__contenido {
     grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr);
     align-items: start;
   }
   .productos-relacionados__rejilla {
-    max-width: 760px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 @media (max-width: 430px) {

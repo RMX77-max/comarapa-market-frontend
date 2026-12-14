@@ -1,6 +1,6 @@
 <template>
   <q-page class="contenedor-pagina pagina-perfil">
-    <div class="contenedor-formulario">
+    <div class="distribucion-perfil">
       <section v-if="usuario" class="tarjeta-perfil">
         <div
           class="portada-perfil"
@@ -32,6 +32,10 @@
                 >
               </div>
               <p><q-icon name="place" /> {{ usuario.ubicacion || 'Ubicación no configurada' }}</p>
+              <div v-if="usuario.calificacion?.total" class="reputacion-vendedor">
+                <q-icon name="star" /><strong>{{ usuario.calificacion.promedio?.toFixed(1) }}</strong>
+                <span>{{ usuario.calificacion.total }} {{ usuario.calificacion.total === 1 ? 'calificación' : 'calificaciones' }}</span>
+              </div>
             </div>
           </div>
           <p class="biografia-perfil">
@@ -49,7 +53,9 @@
         </div>
       </section>
 
-      <q-list class="opciones-perfil q-mt-lg" separator>
+      <div class="grupos-perfil">
+      <q-list class="opciones-perfil superficie-gestion" separator>
+        <q-item-label header>Cuenta personal</q-item-label>
         <q-item clickable @click="usuario?.telefono_verificado ? undefined : abrirVerificacion()">
           <q-item-section avatar
             ><q-icon
@@ -66,6 +72,29 @@
           >
           <q-item-section side><q-icon name="chevron_right" /></q-item-section>
         </q-item>
+        <q-item clickable :to="{ name: 'ajustes' }">
+          <q-item-section avatar><q-icon name="contrast" color="primary" /></q-item-section>
+          <q-item-section>
+            <q-item-label>Apariencia</q-item-label>
+            <q-item-label caption>Personaliza el tema de la aplicación</q-item-label>
+          </q-item-section>
+          <q-item-section side><q-icon name="chevron_right" /></q-item-section>
+        </q-item>
+        <q-item clickable :to="{ name: 'soporte' }">
+          <q-item-section avatar><q-icon name="support_agent" color="primary" /></q-item-section>
+          <q-item-section>
+            <q-item-label>Soporte</q-item-label>
+            <q-item-label caption>Solicita ayuda a nuestro equipo</q-item-label>
+          </q-item-section>
+          <q-item-section side><q-icon name="chevron_right" /></q-item-section>
+        </q-item>
+        <q-item clickable class="text-negative" @click="cerrarSesion">
+          <q-item-section avatar><q-icon name="logout" color="negative" /></q-item-section>
+          <q-item-section>Cerrar sesión</q-item-section>
+        </q-item>
+      </q-list>
+      <q-list v-if="autenticacion.esAdministrador || autenticacion.esDelivery" class="opciones-perfil superficie-gestion" separator>
+        <q-item-label header>Gestión</q-item-label>
         <q-item v-if="autenticacion.esAdministrador" clickable :to="{ name: 'administracion' }">
           <q-item-section avatar
             ><q-icon name="admin_panel_settings" color="primary"
@@ -76,6 +105,17 @@
           >
           <q-item-section side><q-icon name="chevron_right" /></q-item-section>
         </q-item>
+        <q-item v-if="autenticacion.esDelivery" clickable :to="{ name: 'delivery-envios' }">
+          <q-item-section avatar><q-icon name="local_shipping" color="primary" /></q-item-section>
+          <q-item-section>
+            <q-item-label>Panel de entregas</q-item-label>
+            <q-item-label caption>Gestiona tus recojos y entregas asignadas</q-item-label>
+          </q-item-section>
+          <q-item-section side><q-icon name="chevron_right" /></q-item-section>
+        </q-item>
+      </q-list>
+      <q-list class="opciones-perfil superficie-gestion" separator>
+        <q-item-label header>Actividad comercial</q-item-label>
         <q-item clickable :to="{ name: 'mis-publicaciones' }">
           <q-item-section avatar><q-icon name="inventory_2" color="primary" /></q-item-section>
           <q-item-section
@@ -94,28 +134,11 @@
           >
           <q-item-section side><q-icon name="chevron_right" /></q-item-section>
         </q-item>
-        <q-item clickable :to="{ name: 'ajustes' }">
-          <q-item-section avatar><q-icon name="contrast" color="primary" /></q-item-section>
-          <q-item-section
-            ><q-item-label>Apariencia</q-item-label
-            ><q-item-label caption
-              >Personaliza el tema de la aplicación</q-item-label
-            ></q-item-section
-          >
-          <q-item-section side><q-icon name="chevron_right" /></q-item-section>
-        </q-item>
         <q-item clickable :to="{ name: 'ordenes' }"
           ><q-item-section avatar><q-icon name="shopping_bag" color="primary" /></q-item-section
           ><q-item-section
-            ><q-item-label>Compras</q-item-label
-            ><q-item-label caption>Revisa tus operaciones</q-item-label></q-item-section
-          ><q-item-section side><q-icon name="chevron_right" /></q-item-section
-        ></q-item>
-        <q-item clickable :to="{ name: 'soporte' }"
-          ><q-item-section avatar><q-icon name="support_agent" color="primary" /></q-item-section
-          ><q-item-section
-            ><q-item-label>Soporte</q-item-label
-            ><q-item-label caption>Solicita ayuda a nuestro equipo</q-item-label></q-item-section
+            ><q-item-label>Mi actividad</q-item-label
+            ><q-item-label caption>Compras, ventas y solicitudes</q-item-label></q-item-section
           ><q-item-section side><q-icon name="chevron_right" /></q-item-section
         ></q-item>
         <q-item clickable :to="{ name: 'solicitar-producto' }"
@@ -140,11 +163,8 @@
             ><q-item-label caption>Envía una solicitud con garantía</q-item-label></q-item-section
           ><q-item-section side><q-icon name="chevron_right" /></q-item-section
         ></q-item>
-        <q-item clickable class="text-negative" @click="cerrarSesion">
-          <q-item-section avatar><q-icon name="logout" color="negative" /></q-item-section>
-          <q-item-section>Cerrar sesión</q-item-section>
-        </q-item>
       </q-list>
+      </div>
       <q-dialog v-model="dialogoTelefono">
         <q-card class="dialogo-telefono">
           <q-card-section class="encabezado-verificacion">
@@ -323,9 +343,15 @@ onMounted(async () => {
 </script>
 
 <style scoped lang="scss">
+.distribucion-perfil, .grupos-perfil { display: grid; align-items: start; gap: 1rem; }
+.grupos-perfil { padding: 0 var(--espacio-pagina); }
+@media (min-width: 52rem) {
+  .distribucion-perfil { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .grupos-perfil { padding: 0; }
+  .boton-editar-perfil { max-width: 14rem; }
+}
 .tarjeta-perfil {
   position: relative;
-  margin-top: 18px;
   padding-bottom: 1px;
   border-radius: 26px;
   background: transparent;
@@ -334,7 +360,7 @@ onMounted(async () => {
   height: clamp(150px, 31vw, 230px);
   overflow: hidden;
   border-radius: 26px 26px 18px 18px;
-  background: #edf3eb;
+  background: var(--panel-verde);
   box-shadow: 0 8px 24px rgba(0, 70, 40, 0.09);
 }
 .portada-perfil img {
@@ -344,7 +370,7 @@ onMounted(async () => {
   object-fit: cover;
 }
 .portada-perfil--predeterminada {
-  background: linear-gradient(135deg, #edf3eb 0%, #9bdf9d 55%, #409951 100%);
+  background: linear-gradient(135deg, var(--panel-verde), var(--primario-claro));
 }
 .paisaje-marca {
   display: flex;
@@ -352,7 +378,7 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  color: #004628;
+  color: var(--marca-institucional);
   font-weight: 800;
   font-size: clamp(1.4rem, 5vw, 2.2rem);
 }
@@ -381,7 +407,7 @@ onMounted(async () => {
   align-self: start;
   margin-top: -58px;
   box-sizing: border-box;
-  border: 5px solid #fff;
+  border: 5px solid var(--fondo);
   border-radius: 50%;
   box-shadow: 0 6px 18px rgba(23, 43, 77, 0.18);
 }
@@ -407,7 +433,7 @@ onMounted(async () => {
   overflow-wrap: anywhere;
   margin: 0;
   color: var(--texto-principal);
-  font-size: clamp(1.55rem, 5vw, 2rem);
+  font-size: var(--tam-titulo-pagina);
   line-height: 1.1;
 }
 .insignia-verificada {
@@ -425,7 +451,8 @@ onMounted(async () => {
   padding: 5px 10px 5px 7px;
   border-radius: 999px;
   color: var(--texto-secundario);
-  background: var(--verde-suave, #e9f6ed);
+  background: var(--panel-verde);
+  overflow-wrap: anywhere;
   font-size: 0.86rem;
   line-height: 1.2;
 }
@@ -433,12 +460,16 @@ onMounted(async () => {
   color: #07843d;
   font-size: 20px;
 }
+.reputacion-vendedor { display: flex; align-items: center; gap: 5px; margin-top: 8px; color: var(--texto-principal); font-size: .86rem; }
+.reputacion-vendedor .q-icon { color: #f2a900; font-size: 20px; }
+.reputacion-vendedor span { color: var(--texto-secundario); }
 .biografia-perfil {
   margin: 12px 0 16px;
   color: var(--texto-principal);
   font-size: 0.98rem;
   line-height: 1.55;
   white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 .boton-editar-perfil {
   width: 100%;
@@ -448,12 +479,10 @@ onMounted(async () => {
 }
 .opciones-perfil {
   overflow: hidden;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-medio);
-  background: var(--fondo);
 }
+.opciones-perfil .q-item__label--header { background: var(--panel-azul); color: var(--texto-panel-azul); font-weight: 600; }
 .opciones-perfil .q-item {
-  min-height: 66px;
+  min-height: 54px;
 }
 .dialogo-telefono {
   width: min(90vw, 380px);
@@ -512,19 +541,11 @@ onMounted(async () => {
     padding-right: 0;
     padding-left: 0;
   }
-  .contenedor-formulario {
-    width: 100%;
-    max-width: none;
-  }
   .tarjeta-perfil {
     width: 100%;
     margin-top: 0;
     margin-inline: 0;
     border-radius: 0 0 22px 22px;
-  }
-  .opciones-perfil {
-    margin-right: 16px;
-    margin-left: 16px;
   }
   .portada-perfil {
     height: 168px;
@@ -551,9 +572,6 @@ onMounted(async () => {
   }
   .nombre-verificado {
     gap: 5px;
-  }
-  .nombre-verificado h1 {
-    font-size: clamp(1.25rem, 5.8vw, 1.55rem);
   }
   .insignia-verificada {
     font-size: 24px;
